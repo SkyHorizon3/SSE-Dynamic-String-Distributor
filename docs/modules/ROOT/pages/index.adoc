@@ -29,10 +29,32 @@ Example:
 * The folders named after the ESP/ESM/ESL files are handled case insensitive (e.g. you can even write skYrim.esm if you wish)
 * The JSON files are only loaded from the folder if the corresponding plugin is active in your plugin list
 
+=== Optional language folders
+To ship multiple translations together, put the JSON files for each language under
+`Languages/<language>/` inside the plugin folder. For example:
+
+....
+Example.esp/
+  Common.json
+  Languages/
+    german/Translation.json
+    russian/Translation.json
+....
+
+DSD reads `sLanguage:General` from the game when it collects translations.
+Use the Skyrim language name in lowercase (for example, `russian` for `RUSSIAN`).
+Restart the game after changing the language.
+
+* JSON files directly inside the plugin folder always load, regardless of language.
+* Only the matching language directory contributes additional files. If the setting or directory is missing, only common files load.
+* The same rules apply to `overwrite`. Scanning does not recurse into deeper directories.
+* Move language-specific files out of the common folder to avoid applying them to every language.
+* Older versions of DSD ignore these subdirectories.
+
 === JSON Load Order
 * The conflict system works similar to the ESP/ESM/ESL-plugin list
 * Conflicting strings in plugin folders overwrite each other depending on the load order of the corresponding plugin in your load order
-* Inside of a plugin folder conflicting strings overwrite each other alphabetically
+* Inside of a plugin folder conflicting strings overwrite each other alphabetically by filename across both directories. For identical filenames, the language-specific file takes priority for conflicting entries. Other entries from the common file are still available
 
 * A folder named `overwrite` is processed at the very end (after all load order plugins) and has the highest priority
 

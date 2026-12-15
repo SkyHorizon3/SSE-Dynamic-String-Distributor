@@ -1,4 +1,5 @@
 #include "Manager.h"
+#include "TranslationFiles.h"
 #include "Utils.h"
 #include "StrHelper.h"
 
@@ -72,31 +73,6 @@ std::vector<std::string> Manager::processFolders()
 		});
 
 	return folders;
-}
-
-std::vector<std::string> Manager::processFiles(const std::string_view folder)
-{
-	std::vector<std::string> files{};
-
-	const auto folderPath = std::filesystem::path{ DSD_PATH } / folder;
-	if (!std::filesystem::exists(folderPath))
-		return files;
-
-	for (const auto& entry : std::filesystem::directory_iterator(folderPath))
-	{
-		if (entry.is_regular_file())
-		{
-			const auto ext = string::tolower(entry.path().extension().string());
-			if (ext == ".json")
-			{
-				files.emplace_back(entry.path().string());
-			}
-		}
-	}
-
-	// reverse order Z first, A last
-	std::ranges::sort(files.begin(), files.end(), std::greater<>{});
-	return files;
 }
 
 std::tuple<RE::FormID, RE::TESFile*> Manager::extractFormIDAndPlugin(const std::string& formIDEntry, const std::string& file)
@@ -413,10 +389,19 @@ void Manager::parseTranslationFiles()
 
 	enumerateLoadOrder();
 
+	const auto ini = RE::INISettingCollection::GetSingleton();
+	const auto setting = ini ? ini->GetSetting("sLanguage:General") : nullptr;
+	const auto language = TranslationFiles::normalizeLanguage(
+		setting && setting->GetType() == RE::Setting::Type::kString && setting->data.s ? setting->data.s : "");
+	if (language.empty())
+		SKSE::log::warn("Missing or invalid sLanguage:General. Loading common translations only.");
+	else
+		SKSE::log::info("Translation language: {}", language);
+
 	const auto folders = processFolders();
 	for (const auto& folder : folders)
 	{
-		const auto files = processFiles(folder);
+		const auto files = TranslationFiles::collect(std::filesystem::path{ DSD_PATH } / folder, language);
 		for (const auto& file : files)
 		{
 			std::string buffer;
