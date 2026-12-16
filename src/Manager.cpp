@@ -1,4 +1,5 @@
 #include "Manager.h"
+#include "TranslationFiles.h"
 #include "Utils.h"
 #include "StrHelper.h"
 
@@ -74,31 +75,6 @@ std::vector<std::string> Manager::processFolders()
 	return folders;
 }
 
-std::vector<std::string> Manager::processFiles(const std::string_view folder)
-{
-	std::vector<std::string> files{};
-
-	const auto folderPath = std::filesystem::path{ DSD_PATH } / folder;
-	if (!std::filesystem::exists(folderPath))
-		return files;
-
-	for (const auto& entry : std::filesystem::directory_iterator(folderPath))
-	{
-		if (entry.is_regular_file())
-		{
-			const auto ext = string::tolower(entry.path().extension().string());
-			if (ext == ".json")
-			{
-				files.emplace_back(entry.path().string());
-			}
-		}
-	}
-
-	// reverse order Z first, A last
-	std::ranges::sort(files.begin(), files.end(), std::greater<>{});
-	return files;
-}
-
 std::tuple<RE::FormID, RE::TESFile*> Manager::extractFormIDAndPlugin(const std::string& formIDEntry, const std::string& file)
 {
 	const auto split = string::split(formIDEntry, "|");
@@ -108,7 +84,7 @@ std::tuple<RE::FormID, RE::TESFile*> Manager::extractFormIDAndPlugin(const std::
 		return { 0, nullptr };
 	}
 
-	RE::FormID formID = Utils::convertToFormID(split[0]);
+	RE::FormID formID = TranslationSets::localID(split[0], true);
 	std::string plugin = split[1];
 	if (formID == 0 || plugin.empty())
 	{
@@ -267,6 +243,12 @@ void Manager::processEntry(ParseData& entry, const std::string& file)
 	if (formID == 0 || !plugin)
 		return;
 
+	if (!TranslationSets::fits(formID, plugin->IsLight()))
+	{
+		SKSE::log::warn("Skipping out-of-range FormID {} in {}", entry.form_id, file);
+		return;
+	}
+
 	const auto runtimeFormID = Utils::getRuntimeFormID(plugin, formID);
 	if (m_debugInfo)
 	{
@@ -413,16 +395,26 @@ void Manager::parseTranslationFiles()
 
 	enumerateLoadOrder();
 
+	const auto ini = RE::INISettingCollection::GetSingleton();
+	const auto setting = ini ? ini->GetSetting("sLanguage:General") : nullptr;
+	const auto language = TranslationFiles::normalizeLanguage(
+		setting && setting->GetType() == RE::Setting::Type::kString && setting->data.s ? setting->data.s : "");
+	if (language.empty())
+		SKSE::log::warn("Missing or invalid sLanguage:General. Loading common translations only.");
+	else
+		SKSE::log::info("Translation language: {}", language);
+
+	SKSE::log::info("Translation sets: full/light");
 	const auto folders = processFolders();
 	for (const auto& folder : folders)
 	{
-		const auto files = processFiles(folder);
+		const auto files = TranslationFiles::collect(std::filesystem::path{ DSD_PATH } / folder, language);
 		for (const auto& file : files)
 		{
 			std::string buffer;
 			std::vector<ParseData> jsonData;
 
-			auto err = glz::read_file_json < glz::opts{ .error_on_unknown_keys = false } > (jsonData, file, buffer);
+			auto err = glz::read_file_json<TranslationSets::options> (jsonData, file, buffer);
 			if (err)
 			{
 				const auto errStr = glz::format_error(err, buffer);
@@ -430,10 +422,15 @@ void Manager::parseTranslationFiles()
 				continue;
 			}
 
-			for (auto& entry : std::views::reverse(jsonData))
-			{
-				processEntry(entry, file);
-			}
+			TranslationSets::dispatch(jsonData,
+				[this](const std::string& name) -> std::optional<bool> {
+					const auto it = m_loadOrder.find(name);
+					if (it == m_loadOrder.end() || !it->second.first)
+						return std::nullopt;
+					return it->second.first->IsLight();
+				},
+				[this, &file](ParseData& entry) { processEntry(entry, file); },
+				[&file](std::string_view problem) { SKSE::log::warn("{} in {}", problem, file); });
 		}
 	}
 

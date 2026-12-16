@@ -29,10 +29,32 @@ Example:
 * The folders named after the ESP/ESM/ESL files are handled case insensitive (e.g. you can even write skYrim.esm if you wish)
 * The JSON files are only loaded from the folder if the corresponding plugin is active in your plugin list
 
+=== Optional language folders
+To ship multiple translations together, put the JSON files for each language under
+`Languages/<language>/` inside the plugin folder. For example:
+
+....
+Example.esp/
+  Common.json
+  Languages/
+    german/Translation.json
+    russian/Translation.json
+....
+
+DSD reads `sLanguage:General` from the game when it collects translations.
+Use the Skyrim language name in lowercase (for example, `russian` for `RUSSIAN`).
+Restart the game after changing the language.
+
+* JSON files directly inside the plugin folder always load, regardless of language.
+* Only the matching language directory contributes additional files. If the setting or directory is missing, only common files load.
+* The same rules apply to `overwrite`. Scanning does not recurse into deeper directories.
+* Move language-specific files out of the common folder to avoid applying them to every language.
+* Older versions of DSD ignore these subdirectories.
+
 === JSON Load Order
 * The conflict system works similar to the ESP/ESM/ESL-plugin list
 * Conflicting strings in plugin folders overwrite each other depending on the load order of the corresponding plugin in your load order
-* Inside of a plugin folder conflicting strings overwrite each other alphabetically
+* Inside of a plugin folder conflicting strings overwrite each other alphabetically by filename across both directories. For identical filenames, the language-specific file takes priority for conflicting entries. Other entries from the common file are still available
 
 * A folder named `overwrite` is processed at the very end (after all load order plugins) and has the highest priority
 
@@ -40,6 +62,52 @@ Example:
 `Data/SKSE/Plugins/DynamicStringDistributor/overwrite/ZZZZ.json`
 
 == JSON Format Details
+
+=== Translation sets (Multilingual Support 1.1.0)
+
+Use a JSON array. Each group requires the defining file name in `plugin`, a
+`plugin_type` of `full` or `light`, and an array named `translations`.
+One group is sufficient when targeting only one build. Use the existing DSD
+folder layout and language selection. Example for two builds of Example.esp:
+
+[source,json]
+----
+[
+  {
+    "plugin": "Example.esp",
+    "plugin_type": "full",
+    "translations": [
+      {"form_id": "0x012ABC", "type": "ARMO FULL", "string": "Стальной доспех"}
+    ]
+  },
+  {
+    "plugin": "Example.esp",
+    "plugin_type": "light",
+    "translations": [
+      {"form_id": "0x801", "type": "ARMO FULL", "string": "Стальной доспех"}
+    ]
+  }
+]
+----
+
+Selection uses the loaded file's IsLight() flag, including light ESPs. An
+absent plugin, a mismatched type or a missing or unsupported group type
+(including `any`) skips the group. Other translations can still apply.
+Group selection requires the named file to be active before MergeMapper
+redirection. Matching type alone cannot detect a remap within the same type.
+
+Inside a group use local hexadecimal IDs only, optionally prefixed with 0x.
+The accepted range is 1..FFF for light and 1..FFFFFF for full. Omit the
+plugin suffix and type selector inside individual entries. All existing
+text, index, original, editor_id and conditions fields keep their meanings.
+Invalid local IDs are skipped. Keep the existing array ordering rules.
+
+=== Legacy flat entries
+
+A flat entry without `plugin_type` defaults to `any`. A flat entry may also
+select `full`, `light` or `any`. Flat entries can coexist with groups.
+An unprefixed eight-digit ID retains its load-order notation. Local IDs
+outside the loaded file's range are skipped before runtime ID construction.
 
 Each entry in the JSON array is an object with the following supported properties:
 

@@ -64,31 +64,6 @@ namespace Utils
 		return (raw & 0xFFFFFF) | file->compileIndex << 24;
 	}
 
-	RE::FormID convertToFormID(std::string input)
-	{
-		const bool has_x = (input.find('x') != std::string::npos) || (input.find('X') != std::string::npos);
-		if (!has_x) // If it does not contain 'x', process it.
-		{
-			if (input.length() == 8)
-			{
-				if (input.compare(0, 2, "FE") == 0)
-				{
-					input = "0x" + input.substr(5);
-				}
-				else
-				{
-					input = "0x" + input.substr(2);
-				}
-			}
-			else
-			{
-				input.insert(0, "0x");
-			}
-		}
-
-		return std::stoul(input, nullptr, 16);
-	}
-
 	RE::TESForm* getBaseObject(RE::TESObjectREFR* ref)
 	{
 		if (!ref)

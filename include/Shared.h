@@ -1,4 +1,5 @@
 #pragma once
+#include "TranslationSets.h"
 
 enum class TranslationType :
 	std::uint8_t
@@ -22,17 +23,6 @@ enum class TranslationType :
 	kRuntimeLegacy, // QUST CNAM
 
 	kUnknown
-};
-
-struct ParseData
-{
-	std::string form_id;
-	std::string type;
-	std::string string;
-	std::optional<std::string> original;
-	std::optional<std::uint32_t> index;
-	std::optional<std::string> editor_id;
-	std::optional<std::vector<std::string>> conditions;
 };
 
 struct ConditionData
