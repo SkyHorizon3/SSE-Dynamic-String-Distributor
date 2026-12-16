@@ -63,6 +63,52 @@ Example:
 
 == JSON Format Details
 
+=== Translation sets (Multilingual Support 1.1.0)
+
+Use a JSON array. Each group requires the defining file name in `plugin`, a
+`plugin_type` of `full` or `light`, and an array named `translations`.
+One group is sufficient when targeting only one build. Use the existing DSD
+folder layout and language selection. Example for two builds of Example.esp:
+
+[source,json]
+----
+[
+  {
+    "plugin": "Example.esp",
+    "plugin_type": "full",
+    "translations": [
+      {"form_id": "0x012ABC", "type": "ARMO FULL", "string": "Стальной доспех"}
+    ]
+  },
+  {
+    "plugin": "Example.esp",
+    "plugin_type": "light",
+    "translations": [
+      {"form_id": "0x801", "type": "ARMO FULL", "string": "Стальной доспех"}
+    ]
+  }
+]
+----
+
+Selection uses the loaded file's IsLight() flag, including light ESPs. An
+absent plugin, a mismatched type or a missing or unsupported group type
+(including `any`) skips the group. Other translations can still apply.
+Group selection requires the named file to be active before MergeMapper
+redirection. Matching type alone cannot detect a remap within the same type.
+
+Inside a group use local hexadecimal IDs only, optionally prefixed with 0x.
+The accepted range is 1..FFF for light and 1..FFFFFF for full. Omit the
+plugin suffix and type selector inside individual entries. All existing
+text, index, original, editor_id and conditions fields keep their meanings.
+Invalid local IDs are skipped. Keep the existing array ordering rules.
+
+=== Legacy flat entries
+
+A flat entry without `plugin_type` defaults to `any`. A flat entry may also
+select `full`, `light` or `any`. Flat entries can coexist with groups.
+An unprefixed eight-digit ID retains its load-order notation. Local IDs
+outside the loaded file's range are skipped before runtime ID construction.
+
 Each entry in the JSON array is an object with the following supported properties:
 
 [cols="1,1,3", options="header"]
