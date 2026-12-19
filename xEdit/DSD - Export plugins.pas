@@ -225,9 +225,10 @@ begin
         dlgSave.Filter := 'JSON (*.json)|*.json';
         dlgSave.InitialDir := DataPath;
         dlgSave.FileName := ChangeFileExt(sPluginName, '.json');
-        if dlgSave.Execute then
+        if dlgSave.Execute then begin
             AddMessage('Saving ' + dlgSave.FileName);
             slData.SaveToFile(dlgSave.FileName);
+        end;
 
         dlgSave.Free;
     end;
