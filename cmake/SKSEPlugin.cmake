@@ -1,3 +1,7 @@
+# Enable interprocedural optimization
+set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
+set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_DEBUG OFF)
+
 add_library("${PROJECT_NAME}" 
 SHARED
 ${MERGEMAPPER_INCLUDE_DIRS}/MergeMapperPluginAPI.cpp
@@ -13,7 +17,7 @@ add_cxx_files("${PROJECT_NAME}")
 
 # Generate configuration files
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Plugin.h.in" "${CMAKE_CURRENT_BINARY_DIR}/cmake/Plugin.h" @ONLY)
-configure_file("${CMAKE_CURRENT_SOURCE_DIR}/cmake/version.rc.in" "${CMAKE_CURRENT_BINARY_DIR}/cmake/version.rc" @ONLY)
+configure_file("${CMAKE_CURRENT_SOURCE_DIR}/cmake/Version.rc.in" "${CMAKE_CURRENT_BINARY_DIR}/cmake/Version.rc" @ONLY)
 
 # Add generated files to the target
 target_sources("${PROJECT_NAME}" PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/cmake/Plugin.h ${CMAKE_CURRENT_BINARY_DIR}/cmake/version.rc)
@@ -21,27 +25,9 @@ target_sources("${PROJECT_NAME}" PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/cmake/Plugi
 # Precompile headers
 target_precompile_headers("${PROJECT_NAME}" PRIVATE include/PCH.h)
 
-# Enable interprocedural optimization
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_DEBUG OFF)
-
-# Set Boost options
-set(Boost_USE_STATIC_LIBS ON)
-set(Boost_USE_STATIC_RUNTIME OFF CACHE BOOL "")
-
-#pdb
-set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /Zi")
-set(CMAKE_SHARED_LINKER_FLAGS_RELEASE "${CMAKE_SHARED_LINKER_FLAGS_RELEASE} /DEBUG /OPT:REF /OPT:ICF")
-
 # MSVC-specific settings
 if (CMAKE_GENERATOR MATCHES "Visual Studio")
-    add_compile_definitions(_UNICODE)
-    add_compile_options(
-			/MP	# Build with Multiple Processes
-	)
-
-    # Set compiler definitions for debug and release builds
-    target_compile_definitions("${PROJECT_NAME}" PRIVATE "$<$<CONFIG:DEBUG>:DEBUG>")
+	add_compile_definitions(_UNICODE)
     
     # Compiler and linker options  
     target_compile_options("${PROJECT_NAME}" PRIVATE
@@ -66,25 +52,17 @@ endif()
 
 # Find required packages
 find_package(CommonLibSSE CONFIG REQUIRED)
-find_package(DirectXTK CONFIG REQUIRED)
 find_package(glaze CONFIG REQUIRED)
 find_package(boost_unordered CONFIG REQUIRED)
 find_package(boost_regex CONFIG REQUIRED)
 find_path(MERGEMAPPER_INCLUDE_DIRS "MergeMapperPluginAPI.h")
 
 # Include directories and libraries
-target_include_directories("${PROJECT_NAME}" PUBLIC 
-${CMAKE_CURRENT_SOURCE_DIR}/include)
-
-target_include_directories("${PROJECT_NAME}" PRIVATE 
-${CMAKE_CURRENT_BINARY_DIR}/cmake 
-${CMAKE_CURRENT_SOURCE_DIR}/src 
-${MERGEMAPPER_INCLUDE_DIRS})
+target_include_directories("${PROJECT_NAME}" PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_include_directories("${PROJECT_NAME}" PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/cmake ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 # Link libraries
-target_link_libraries("${PROJECT_NAME}" PRIVATE 
-CommonLibSSE::CommonLibSSE
-glaze::glaze
-Boost::unordered
-Boost::regex
+target_link_libraries("${PROJECT_NAME}" 
+PRIVATE 
+CommonLibSSE::CommonLibSSE 
 )

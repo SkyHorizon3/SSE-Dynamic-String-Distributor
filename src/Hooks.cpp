@@ -89,7 +89,7 @@ namespace Hook
 			const auto manager = Manager::GetSingleton();
 			for (auto response = result->head; response; response = response->next)
 			{
-				SKSE::log::debug("Original string: {} - TopicInfoFormID: {:08X} - LinkedResponseFormID: {:08X} - ResponseNumber: {}", response->responseText.c_str(), topicInfo->formID, responseTopicInfo->formID, response->responseNumber);
+				REX::DEBUG("Original string: {} - TopicInfoFormID: {:08X} - LinkedResponseFormID: {:08X} - ResponseNumber: {}", response->responseText.c_str(), topicInfo->formID, responseTopicInfo->formID, response->responseNumber);
 
 				const auto translation = manager->getTranslation(responseTopicInfo->formID, response->responseNumber, TranslationType::kRuntimeIndex, speaker, response->responseText);
 				if (translation)
@@ -300,6 +300,6 @@ namespace Hook
 		ReconstructForms::Install();
 		MainUpdate::Install();
 
-		SKSE::log::info("{} done!", __FUNCTION__);
+		REX::INFO("{} done!", __FUNCTION__);
 	}
 }

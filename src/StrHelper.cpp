@@ -24,7 +24,7 @@ namespace StrHelper
 	{
 		const auto formtype = RE::FormTypeToString(form->GetFormType());
 		const auto modname = Utils::getModName(form);
-		SKSE::log::error("Tried to cast {:08X} to an invalid form type - Actual Formtype: {} - Plugin: {}", form->formID, formtype, modname);
+		REX::ERROR("Tried to cast {:08X} to an invalid form type - Actual Formtype: {} - Plugin: {}", form->formID, formtype, modname);
 	}
 
 	void setGameSettingString(const ConstData& entry) // GMST DATA
@@ -33,7 +33,7 @@ namespace StrHelper
 		const auto& newString = entry.replacerText;
 		if (!name.has_value())
 		{
-			SKSE::log::error("Couldn't inject string \"{}\"! The editorID is missing!", newString);
+			REX::ERROR("Couldn't inject string \"{}\"! The editorID is missing!", newString);
 			return;
 		}
 
@@ -41,7 +41,7 @@ namespace StrHelper
 		const auto setting = RE::GameSettingCollection::GetSingleton()->GetSetting(settingStr.c_str());
 		if (!setting)
 		{
-			SKSE::log::debug("Failed to set GameSetting string for {}.", settingStr);
+			REX::DEBUG("Failed to set GameSetting string for {}.", settingStr);
 			return;
 		}
 
@@ -57,7 +57,7 @@ namespace StrHelper
 		const auto& newString = entry.replacerText;
 		if (!index.has_value())
 		{
-			SKSE::log::error("Couldn't inject string \"{}\"! The index is missing!", newString);
+			REX::ERROR("Couldn't inject string \"{}\"! The index is missing!", newString);
 			return;
 		}
 
@@ -86,7 +86,7 @@ namespace StrHelper
 		const auto& newString = entry.replacerText;
 		if (!index.has_value())
 		{
-			SKSE::log::error("Couldn't inject string \"{}\"! The index is missing!", newString);
+			REX::ERROR("Couldn't inject string \"{}\"! The index is missing!", newString);
 			return;
 		}
 
@@ -148,7 +148,7 @@ namespace StrHelper
 		const auto& newString = entry.replacerText;
 		if (!index.has_value())
 		{
-			SKSE::log::error("Couldn't inject string \"{}\"! The index is missing!", newString);
+			REX::ERROR("Couldn't inject string \"{}\"! The index is missing!", newString);
 			return;
 		}
 
@@ -198,7 +198,7 @@ namespace StrHelper
 		const auto& newString = entry.replacerText;
 		if (!index.has_value())
 		{
-			SKSE::log::error("Couldn't inject string: \"{}\"! The index is missing!", newString);
+			REX::ERROR("Couldn't inject string: \"{}\"! The index is missing!", newString);
 			return;
 		}
 

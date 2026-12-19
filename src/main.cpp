@@ -11,11 +11,11 @@ void MessageListener(SKSE::MessagingInterface::Message* message)
 		if (g_mergeMapperInterface)
 		{
 			const auto version = g_mergeMapperInterface->GetBuildNumber();
-			SKSE::log::info("Got MergeMapper interface buildnumber {}.", version);
+			REX::INFO("Got MergeMapper interface buildnumber {}.", version);
 		}
 		else
 		{
-			SKSE::log::info("MergeMapper (https://www.nexusmods.com/skyrimspecialedition/mods/74689) not detected.");
+			REX::INFO("MergeMapper (https://www.nexusmods.com/skyrimspecialedition/mods/74689) not detected.");
 		}
 
 		Hook::InstallHooks();
@@ -25,7 +25,7 @@ void MessageListener(SKSE::MessagingInterface::Message* message)
 	{
 		Manager::GetSingleton()->runConstTranslation();
 
-		SKSE::log::info("Data Loaded!");
+		REX::INFO("Data Loaded!");
 	}
 	break;
 	default:
@@ -56,26 +56,18 @@ SKSE_PLUGIN_QUERY(const SKSE::QueryInterface*, SKSE::PluginInfo* pluginInfo)
 
 SKSE_PLUGIN_LOAD(const SKSE::LoadInterface* skse)
 {
-	SKSE::Init(skse, true);
-	spdlog::set_pattern("[%H:%M:%S:%e] [%l] %v"s);
-
-	SKSE::log::info("Game version: {}", skse->RuntimeVersion());
-
 	const auto manager = Manager::GetSingleton();
 	manager->LoadINI();
 
-	if (manager->isDebugLogEnabled())
-	{
-		spdlog::set_level(spdlog::level::trace);
-		spdlog::flush_on(spdlog::level::trace);
-	}
-	else
-	{
-		spdlog::set_level(spdlog::level::info);
-		spdlog::flush_on(spdlog::level::info);
-	}
+	SKSE::Init(skse, SKSE::InitInfo{
+					   .log = true,
+					   .logLevel = manager->isDebugLogEnabled() ? REX::ELogLevel::Debug : REX::ELogLevel::Info,
+					   .logName = Plugin::NAME.data(),
+					   .trampoline = true,
+					   .trampolineSize = 192,
+		});
 
-	SKSE::AllocTrampoline(192);
+	REX::INFO("Game version: {}", skse->RuntimeVersion());
 
 	SKSE::GetMessagingInterface()->RegisterListener(MessageListener);
 

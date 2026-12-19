@@ -22,7 +22,7 @@ namespace RE
 		// 00037079 - whiterun guard
 		// 0010DEBB - imperial guard
 
-		//SKSE::log::info("BEGIN - {:08X} - name: {}", ref->formID, ref->GetName());
+		//REX::INFO("BEGIN - {:08X} - name: {}", ref->formID, ref->GetName());
 		auto base = ref->GetBaseObject();
 		if (!base || base->IsNot(RE::FormType::NPC))
 			return nullptr;
@@ -35,12 +35,12 @@ namespace RE
 		{
 			auto extraList = ref->extraList.GetByType<RE::ExtraLeveledCreature>();
 			actor = extraList ? extraList->originalBase : nullptr;
-			//SKSE::log::info("originalBase - {:08X} - name - {}", actor->formID, actor->GetFullName());
+			//REX::INFO("originalBase - {:08X} - name - {}", actor->formID, actor->GetFullName());
 
 			if (actor && actor->actorData.templateUseFlags.any(RE::ACTOR_BASE_DATA::TEMPLATE_USE_FLAG::kBaseData))
 			{
 				actor = extraList->templateBase;
-				//SKSE::log::info("templateBase - {:08X} - name - {}", actor->formID, actor->GetFullName());
+				//REX::INFO("templateBase - {:08X} - name - {}", actor->formID, actor->GetFullName());
 			}
 		}
 
@@ -57,16 +57,16 @@ namespace RE
 			if (!actor)
 				return nullptr;
 
-			//SKSE::log::info("template - {:08X} - name - {}", actor->formID, actor->GetFullName());
+			//REX::INFO("template - {:08X} - name - {}", actor->formID, actor->GetFullName());
 		}
 
-		//SKSE::log::info("END - {:08X} - name: {}", ref->formID, ref->GetName());
+		//REX::INFO("END - {:08X} - name: {}", ref->formID, ref->GetName());
 		return actor;
 	}
 
 	RE::OBJECT_TYPE stringToObjectType(std::string_view str)
 	{
-		switch (string::const_hash(str))
+		switch (REX::STR::CONST_HASH(str))
 		{
 		case "Activator"_h: return RE::OBJECT_TYPE::kActivator;
 		case "Armor"_h: return RE::OBJECT_TYPE::kArmor;

@@ -55,7 +55,7 @@ std::vector<std::string> Manager::processFolders()
 		const auto folderName = entry.path().filename().string();
 		if (!m_loadOrder.contains(folderName))
 		{
-			SKSE::log::debug("Ignoring plugin {} since it was not found in the load order!", folderName);
+			REX::DEBUG("Ignoring plugin {} since it was not found in the load order!", folderName);
 			continue;
 		}
 
@@ -86,7 +86,7 @@ std::vector<std::string> Manager::processFiles(const std::string_view folder)
 	{
 		if (entry.is_regular_file())
 		{
-			const auto ext = string::tolower(entry.path().extension().string());
+			const auto ext = REX::STR::TO_LOWER(entry.path().extension().string());
 			if (ext == ".json")
 			{
 				files.emplace_back(entry.path().string());
@@ -101,10 +101,10 @@ std::vector<std::string> Manager::processFiles(const std::string_view folder)
 
 std::tuple<RE::FormID, RE::TESFile*> Manager::extractFormIDAndPlugin(const std::string& formIDEntry, const std::string& file)
 {
-	const auto split = string::split(formIDEntry, "|");
+	const auto split = REX::STR::SPLIT(formIDEntry, "|");
 	if (split.size() != 2)
 	{
-		SKSE::log::error("Failed to extract formID \"{}\" out of file {}", formIDEntry, file);
+		REX::ERROR("Failed to extract formID \"{}\" out of file {}", formIDEntry, file);
 		return { 0, nullptr };
 	}
 
@@ -112,7 +112,7 @@ std::tuple<RE::FormID, RE::TESFile*> Manager::extractFormIDAndPlugin(const std::
 	std::string plugin = split[1];
 	if (formID == 0 || plugin.empty())
 	{
-		SKSE::log::error("Failed to extract formID \"{}\" out of file {}", formIDEntry, file);
+		REX::ERROR("Failed to extract formID \"{}\" out of file {}", formIDEntry, file);
 		return { 0, nullptr };
 	}
 
@@ -134,7 +134,7 @@ std::tuple<RE::FormID, RE::TESFile*> Manager::extractFormIDAndPlugin(const std::
 
 TranslationType Manager::getTranslationType(std::string_view formType)
 {
-	switch (string::const_hash(formType))
+	switch (REX::STR::CONST_HASH(formType))
 	{
 	case "ACTI FULL"_h:
 	case "ALCH FULL"_h:
@@ -336,7 +336,7 @@ void Manager::processEntry(ParseData& entry, const std::string& file)
 	break;
 	case TranslationType::kUnknown:
 	{
-		SKSE::log::debug("File {} contains unknown or not visible type: {}", file, entry.type);
+		REX::DEBUG("File {} contains unknown or not visible type: {}", file, entry.type);
 	}
 	break;
 
@@ -403,8 +403,8 @@ const char* Manager::getTranslation(const RE::FormID formID, const std::uint32_t
 
 void Manager::parseTranslationFiles()
 {
-	clib_util::Timer timer;
-	timer.start();
+	REX::FTimer timer;
+	timer.Start();
 
 	m_constTranslation.clear();
 	m_runtimeMap1.clear();
@@ -426,7 +426,7 @@ void Manager::parseTranslationFiles()
 			if (err)
 			{
 				const auto errStr = glz::format_error(err, buffer);
-				SKSE::log::error("Error parsing file: {} - Error: {}", file, errStr);
+				REX::ERROR("Error parsing file: {} - Error: {}", file, errStr);
 				continue;
 			}
 
@@ -439,9 +439,8 @@ void Manager::parseTranslationFiles()
 
 	m_loadOrder.clear();
 
-	timer.stop();
-	const auto duration = timer.duration();
-	SKSE::log::debug("{} done! Time taken: {}", __FUNCTION__, duration);
+	timer.Stop();
+	REX::DEBUG("{} done! Time taken: {}", __FUNCTION__, timer.GetDurationString_ms());
 }
 
 void Manager::setConstString(RE::TESForm* form, ConstData& entry, RE::TESObjectREFR* ref)
@@ -557,8 +556,8 @@ void Manager::setConstString(RE::TESForm* form, ConstData& entry, RE::TESObjectR
 
 void Manager::runConstTranslation()
 {
-	clib_util::Timer timer;
-	timer.start();
+	REX::FTimer timer;
+	timer.Start();
 
 	RE::TESForm* form = nullptr;
 	for (auto& [runtimeFormID, entry] : m_constTranslation)
@@ -569,7 +568,7 @@ void Manager::runConstTranslation()
 			form = RE::TESForm::LookupByID(runtimeFormID);
 			if (!form)
 			{
-				SKSE::log::error("Couldn't find formID {:08X}!", runtimeFormID);
+				REX::ERROR("Couldn't find formID {:08X}!", runtimeFormID);
 				continue;
 			}
 			if (isPlayer(form))
@@ -579,9 +578,8 @@ void Manager::runConstTranslation()
 		setConstString(form, entry, nullptr);
 	}
 
-	timer.stop();
-	const auto duration = timer.duration();
-	SKSE::log::debug("{} done! Time taken: {}", __FUNCTION__, duration);
+	timer.Stop();
+	REX::DEBUG("{} done! Time taken: {}", __FUNCTION__, timer.GetDurationString_ms());
 }
 
 void Manager::reloadConstTranslation(RE::TESForm* form, RE::TESObjectREFR* ref)
