@@ -12,7 +12,7 @@ void Manager::LoadINI()
 
 	constexpr const char* sectionGeneral = "General";
 	m_enablePlayerRef = ini.GetBoolValue(sectionGeneral, "bEnablePlayerRef");
-	m_updateInterval = std::max(0.0f, static_cast<float>(ini.GetDoubleValue(sectionGeneral, "fUpdateInterval")));
+	m_updateInterval = static_cast<float>(ini.GetDoubleValue(sectionGeneral, "fUpdateInterval", m_updateInterval));
 
 	constexpr const char* sectionDebug = "Debug";
 	m_debugLog = ini.GetBoolValue(sectionDebug, "bEnableDebugLog");

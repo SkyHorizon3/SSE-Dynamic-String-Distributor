@@ -64,29 +64,28 @@ namespace Utils
 		return (raw & 0xFFFFFF) | file->compileIndex << 24;
 	}
 
-	RE::FormID convertToFormID(std::string input)
+	RE::FormID convertToFormID(std::string_view input)
 	{
-		const bool has_x = (input.find('x') != std::string::npos) || (input.find('X') != std::string::npos);
-		if (!has_x) // If it does not contain 'x', process it.
+		constexpr auto whitespace = " \t\r\n"sv;
+		const auto first = input.find_first_not_of(whitespace);
+		if (first == std::string_view::npos)
+			return 0;
+		input = input.substr(first, input.find_last_not_of(whitespace) - first + 1);
+
+		if (input.starts_with("0x"sv) || input.starts_with("0X"sv))
 		{
-			if (input.length() == 8)
-			{
-				if (input.compare(0, 2, "FE") == 0)
-				{
-					input = "0x" + input.substr(5);
-				}
-				else
-				{
-					input = "0x" + input.substr(2);
-				}
-			}
-			else
-			{
-				input.insert(0, "0x");
-			}
+			input.remove_prefix(2);
+		}
+		else if (input.length() == 8) // remove file index
+		{
+			const bool isLight = REX::STR::IEQUALS(input.substr(0, 2), "FE"sv);
+			input.remove_prefix(isLight ? 5 : 2);
 		}
 
-		return std::stoul(input, nullptr, 16);
+		RE::FormID formID = 0;
+		const auto end = input.data() + input.size();
+		const auto [ptr, ec] = std::from_chars(input.data(), end, formID, 16);
+		return ec == std::errc{} && ptr == end ? formID : 0;
 	}
 
 	RE::TESForm* getBaseObject(RE::TESObjectREFR* ref)
