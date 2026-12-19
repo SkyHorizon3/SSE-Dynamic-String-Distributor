@@ -95,8 +95,11 @@ std::vector<std::string> Manager::processFiles(const std::string_view folder)
 		}
 	}
 
-	// reverse order Z first, A last
-	std::ranges::sort(files.begin(), files.end(), std::greater<>{});
+	// reverse order Z first, A last (case insensitive)
+	std::ranges::sort(files.begin(), files.end(), [](const std::string& a, const std::string& b)
+		{
+			return _stricmp(a.c_str(), b.c_str()) > 0;
+		});
 	return files;
 }
 
