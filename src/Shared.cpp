@@ -1,15 +1,4 @@
 #include "Shared.h"
-#include "ConditionParser.h"
-
-bool ConditionData::buildConditions(const std::optional<std::vector<std::string>>& conditionList)
-{
-	if (conditionList && !conditionList->empty())
-	{
-		ConditionParser::BuildCondition(conditions, *conditionList);
-		return true;
-	}
-	return false;
-}
 
 std::tuple<const char*, bool> ConditionData::decideText(RE::TESObjectREFR* ref, const char* currentText, const char* replacerText)
 {
@@ -43,7 +32,7 @@ std::tuple<const char*, bool> ConditionData::decideText(RE::TESObjectREFR* ref, 
 	return { nullptr, false };
 }
 
-ConstData::ConstData(const TranslationType type, const ParseData& entry) : translationType(type)
+ConstData::ConstData(const TranslationType type, const ParseData& entry, std::shared_ptr<RE::TESCondition> conditions) : translationType(type)
 {
 	switch (type)
 	{
@@ -81,10 +70,10 @@ ConstData::ConstData(const TranslationType type, const ParseData& entry) : trans
 	break;
 	}
 
-	data.buildConditions(entry.conditions);
+	data.conditions = std::move(conditions);
 }
 
-RuntimeData::RuntimeData(const ParseData& entry) : replacerText(entry.string)
+RuntimeData::RuntimeData(const ParseData& entry, std::shared_ptr<RE::TESCondition> conditions) : replacerText(entry.string)
 {
-	data.buildConditions(entry.conditions);
+	data.conditions = std::move(conditions);
 }

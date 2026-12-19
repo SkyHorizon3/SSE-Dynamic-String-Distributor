@@ -1,6 +1,7 @@
 #include "Manager.h"
 #include "Utils.h"
 #include "StrHelper.h"
+#include "ConditionParser.h"
 
 void Manager::LoadINI()
 {
@@ -273,11 +274,18 @@ void Manager::processEntry(ParseData& entry, const std::string& file)
 		entry.string.insert(0, std::format("Debug Info: {:08X}|{}| ", runtimeFormID, plugin->GetFilename()));
 	}
 
+	std::shared_ptr<RE::TESCondition> conditions; // stays nullptr if the entry has no conditions
+	if (entry.conditions && !entry.conditions->empty() && !ConditionParser::BuildCondition(conditions, *entry.conditions))
+	{
+		REX::ERROR("Skipping entry {} {} with invalid conditions in file {}", entry.type, entry.form_id, file);
+		return;
+	}
+
 	const auto translationType = getTranslationType(entry.type);
 	const auto addConstTranslation = [&](bool ignoreIndex) {
 		if (!constTranslationContains(runtimeFormID, translationType, entry.index, ignoreIndex))
 		{
-			m_constTranslation.emplace(runtimeFormID, ConstData{ translationType, entry });
+			m_constTranslation.emplace(runtimeFormID, ConstData{ translationType, entry, conditions });
 		}
 		};
 	switch (translationType)
@@ -305,33 +313,33 @@ void Manager::processEntry(ParseData& entry, const std::string& file)
 	break;
 	case TranslationType::kRuntime1: // add to first runtime map
 	{
-		m_runtimeMap1.try_emplace(runtimeFormID, entry);
+		m_runtimeMap1.try_emplace(runtimeFormID, entry, conditions);
 	}
 	break;
 	case TranslationType::kRuntime2: // add to second runtime map (some form types have two different string subrecords)
 	{
 		const auto combined = Utils::packU32(0, runtimeFormID); // don't have an index, but ensure 0 to fix wrong jsons
-		m_runtimeMap2.try_emplace(combined, entry);
+		m_runtimeMap2.try_emplace(combined, entry, conditions);
 	}
 	break;
 	case TranslationType::kRuntimeIndex:
 	{
 		const auto index = entry.index.has_value() ? *entry.index : 0;
 		const auto combined = Utils::packU32(index, runtimeFormID);
-		m_runtimeMap2.try_emplace(combined, entry);
+		m_runtimeMap2.try_emplace(combined, entry, conditions);
 	}
 	break;
 	case TranslationType::kRuntimeLegacy: // add to legacy string key map
 	{
 		if (entry.original.has_value())
 		{
-			m_legacyMap.try_emplace(*entry.original, entry);
+			m_legacyMap.try_emplace(*entry.original, entry, conditions);
 			return;
 		}
 
 		const auto index = entry.index.has_value() ? *entry.index : 0;
 		const auto combined = Utils::packU32(index, runtimeFormID);
-		m_runtimeMap2.try_emplace(combined, entry);
+		m_runtimeMap2.try_emplace(combined, entry, conditions);
 	}
 	break;
 	case TranslationType::kUnknown:

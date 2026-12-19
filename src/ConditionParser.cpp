@@ -1,5 +1,22 @@
 #include "ConditionParser.h"
 
+template <class T>
+static bool TryToNum(const std::string& a_str, T& a_out)
+{
+	try {
+		a_out = REX::STR::TO_NUM<T>(a_str);
+		return true;
+	}
+	catch (const std::exception&) {
+		return false;
+	}
+}
+
+static bool IsNone(std::string_view a_str)
+{
+	return REX::STR::IEQUALS(a_str, "NONE"sv);
+}
+
 std::int32_t ConditionParser::GetFuncID(std::string_view a_str)
 {
 	switch (REX::STR::CONST_HASH(a_str))
@@ -971,7 +988,14 @@ PARAMS ConditionParser::GetFuncType(FUNC_ID a_funcID)
 
 RE::TESForm* ConditionParser::LookupForm(const std::string& a_str)
 {
-	auto formOrEditorID = dist::get_record(a_str);
+	dist::record formOrEditorID;
+	try {
+		formOrEditorID = dist::get_record(a_str);
+	}
+	catch (const std::exception&) { // invalid formID
+		return nullptr;
+	}
+
 	if (auto formid_pair = std::get_if<dist::formid_pair>(&formOrEditorID)) {
 		if (auto& [formID, modName] = *formid_pair; formID) {
 			if (g_mergeMapperInterface && modName) {
@@ -1002,14 +1026,12 @@ bool ConditionParser::ParseVoidParam(const std::string& a_str, VOID_PARAM& a_par
 	case PARAM_TYPE::kInt:
 	case PARAM_TYPE::kStage:
 	case PARAM_TYPE::kRelationshipRank:
-		a_param.i = REX::STR::TO_NUM<std::int32_t>(a_str);
-		break;
+		return IsNone(a_str) || TryToNum(a_str, a_param.i);
 	case PARAM_TYPE::kFloat:
-		a_param.f = REX::STR::TO_NUM<float>(a_str);
-		break;
+		return IsNone(a_str) || TryToNum(a_str, a_param.f);
 	case PARAM_TYPE::kActorValue:
 		a_param.i = static_cast<std::int32_t>(RE::ActorValueList::GetSingleton()->LookupActorValueByName(a_str.c_str()));
-		break;
+		return a_param.i >= 0 && a_param.i < static_cast<std::int32_t>(RE::ActorValue::kTotal);
 	case RE::SCRIPT_PARAM_TYPE::kAxis:
 	{
 		switch (REX::STR::CONST_HASH(a_str)) {
@@ -1023,8 +1045,7 @@ bool ConditionParser::ParseVoidParam(const std::string& a_str, VOID_PARAM& a_par
 			a_param.i = 2;
 			break;
 		default:
-			a_param.i = -1;
-			break;
+			return false;
 		}
 	}
 	break;
@@ -1037,13 +1058,12 @@ bool ConditionParser::ParseVoidParam(const std::string& a_str, VOID_PARAM& a_par
 			a_param.i = RE::SEX::kFemale;
 			break;
 		default:
-			a_param.i = -1;
-			break;
+			return false;
 		}
 		break;
 	case PARAM_TYPE::kFormType:
 		a_param.i = static_cast<std::int32_t>(RE::stringToObjectType(a_str));
-		break;
+		return a_param.i != static_cast<std::int32_t>(RE::OBJECT_TYPE::kInvalid);
 	case PARAM_TYPE::kCastingSource:
 	{
 		switch (REX::STR::CONST_HASH(a_str)) {
@@ -1060,8 +1080,7 @@ bool ConditionParser::ParseVoidParam(const std::string& a_str, VOID_PARAM& a_par
 			a_param.i = static_cast<std::int32_t>(RE::MagicSystem::CastingSource::kOther);
 			break;
 		default:
-			a_param.i = -1;
-			break;
+			return false;
 		}
 	}
 	break;
@@ -1078,8 +1097,7 @@ bool ConditionParser::ParseVoidParam(const std::string& a_str, VOID_PARAM& a_par
 			a_param.i = static_cast<std::int32_t>(RE::MagicSystem::WardState::kNone);
 			break;
 		default:
-			a_param.i = -1;
-			break;
+			return false;
 		}
 	}
 	break;
@@ -1163,14 +1181,22 @@ bool ConditionParser::ParseVoidParam(const std::string& a_str, VOID_PARAM& a_par
 	return true;
 }
 
-void ConditionParser::BuildCondition(std::shared_ptr<RE::TESCondition>& a_condition, const std::vector<std::string>& a_conditionList)
+bool ConditionParser::BuildCondition(std::shared_ptr<RE::TESCondition>& a_condition, const std::vector<std::string>& a_conditionList)
 {
-	static const boost::regex condRegex{ R"((\w+)?\s*(\w+)\s+([\w.~]+)(?:\s+([\w.~]+))?\s*([=!<>]+)\s*(-?[\d.]+)\s*(AND|OR)?)" };
+	// parameters are optional and either a single word or FormID~Plugin.esp, the plugin name can contain spaces and special characters
+	static const boost::regex condRegex{ R"(\s*(\w+)\s+(\w+)(?:\s+([0-9A-Fa-fxX]+~.+?\.(?i:es[pml])|[\w.~-]+))?(?:\s+([0-9A-Fa-fxX]+~.+?\.(?i:es[pml])|[\w.~-]+))?\s*([=!<>]+)\s*(-?[\d.]+)\s*(AND|OR)?\s*)" };
+
+	auto result = std::make_shared<RE::TESCondition>();
 
 	for (auto& condition : a_conditionList) {
+		const auto invalid = [&](std::string_view a_reason) {
+			REX::ERROR("Invalid condition \"{}\": {}", condition, a_reason);
+			return false;
+			};
+
 		boost::cmatch match;
 		if (!boost::regex_match(condition.c_str(), match, condRegex)) {
-			continue;
+			return invalid("wrong format"sv);
 		}
 
 		auto& subject = match[1];
@@ -1204,6 +1230,9 @@ void ConditionParser::BuildCondition(std::shared_ptr<RE::TESCondition>& a_condit
 				condData.runOnRef = ref->CreateRefHandle();
 				condData.object = RE::CONDITIONITEMOBJECT::kRef;
 			}
+			else {
+				return invalid("the subject is neither Self, Target, CombatTarget, PlayerRef nor a known reference"sv);
+			}
 		}
 		// funcID
 		const auto ID = GetFuncID(functionID.str());
@@ -1211,17 +1240,20 @@ void ConditionParser::BuildCondition(std::shared_ptr<RE::TESCondition>& a_condit
 			condData.functionData.function = static_cast<FUNC_ID>(ID);
 		}
 		else {
-			continue;
+			return invalid("unknown condition function"sv);
 		}
 		auto [param1Type, param2Type] = GetFuncType(*condData.functionData.function);
 		// param1
-		if (param1Type && param1.matched) {
+		if (param1Type && !param1.matched) {
+			return invalid("the first parameter is missing"sv);
+		}
+		if (param1Type) {
 			VOID_PARAM param{};
 			if (ParseVoidParam(param1.str(), param, *param1Type)) {
 				condData.functionData.params[0] = std::bit_cast<void*>(param);
 			}
 			else {
-				continue;
+				return invalid("the first parameter is invalid or its type is not supported"sv);
 			}
 		}
 		// param2
@@ -1231,7 +1263,7 @@ void ConditionParser::BuildCondition(std::shared_ptr<RE::TESCondition>& a_condit
 				condData.functionData.params[1] = std::bit_cast<void*>(param);
 			}
 			else {
-				continue;
+				return invalid("the second parameter is invalid or its type is not supported"sv);
 			}
 		}
 		//opcodes
@@ -1255,24 +1287,22 @@ void ConditionParser::BuildCondition(std::shared_ptr<RE::TESCondition>& a_condit
 			condData.flags.opCode = OP_CODE::kLessThanOrEqualTo;
 			break;
 		default:
-			continue;
+			return invalid("unknown operator"sv);
 		}
 		// value
-		condData.comparisonValue.f = REX::STR::TO_NUM<float>(value.str());
+		if (!TryToNum(value.str(), condData.comparisonValue.f)) {
+			return invalid("the comparison value is not a number"sv);
+		}
 		// andOr
 		condData.flags.isOR = REX::STR::IEQUALS(andOR.str(), "OR"sv);
-
-		if (!a_condition) {
-			a_condition = std::make_shared<RE::TESCondition>();
-		}
 
 		auto newNode = new RE::TESConditionItem;
 		newNode->data = condData;
 		newNode->next = nullptr;
 
-		auto* current = a_condition->head;
-		if (a_condition->head == nullptr) {
-			a_condition->head = newNode;
+		auto* current = result->head;
+		if (result->head == nullptr) {
+			result->head = newNode;
 		}
 		else {
 			while (current->next != nullptr) {
@@ -1281,4 +1311,7 @@ void ConditionParser::BuildCondition(std::shared_ptr<RE::TESCondition>& a_condit
 			current->next = newNode;
 		}
 	}
+
+	a_condition = std::move(result);
+	return true;
 }
