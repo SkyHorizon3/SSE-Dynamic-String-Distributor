@@ -129,6 +129,22 @@ TranslationType getTranslationType(std::string_view formType)
 	}
 }
 
+bool isIndexRequired(TranslationType type)
+{
+	switch (type)
+	{
+	case TranslationType::kQuestObjective:
+	case TranslationType::kButtonText1:
+	case TranslationType::kButtonText2:
+	case TranslationType::kPerkVerb:
+	case TranslationType::kRuntimeIndex:
+	case TranslationType::kRuntimeLegacy:
+		return true;
+	default:
+		return false;
+	}
+}
+
 std::tuple<const char*, bool> ConditionData::decideText(RE::TESObjectREFR* ref, const char* currentText, const char* replacerText)
 {
 	if (!conditions)

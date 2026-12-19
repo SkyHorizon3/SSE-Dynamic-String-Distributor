@@ -25,6 +25,7 @@ enum class TranslationType :
 };
 
 TranslationType getTranslationType(std::string_view formType);
+bool isIndexRequired(TranslationType type);
 
 struct ParseData
 {

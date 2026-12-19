@@ -138,14 +138,27 @@ std::tuple<RE::FormID, RE::TESFile*> Manager::extractFormIDAndPlugin(const std::
 
 void Manager::processEntry(ParseData& entry, const std::string& file)
 {
-	auto [formID, plugin] = extractFormIDAndPlugin(entry.form_id, file);
-	if (formID == 0 || !plugin)
+	const auto [rawFormID, plugin] = extractFormIDAndPlugin(entry.form_id, file);
+	if (rawFormID == 0 || !plugin)
 		return;
 
-	const auto runtimeFormID = Utils::getRuntimeFormID(plugin, formID);
-	if (m_debugInfo)
+	const auto type = getTranslationType(entry.type);
+	if (type == TranslationType::kUnknown)
 	{
-		entry.string.insert(0, std::format("Debug Info: {:08X}|{}| ", runtimeFormID, plugin->GetFilename()));
+		REX::DEBUG("File {} contains unknown or not visible type: {}", file, entry.type);
+		return;
+	}
+
+	// deprecated format
+	const bool useOriginal = type == TranslationType::kRuntimeLegacy && entry.original.has_value();
+	if (!isIndexRequired(type))
+	{
+		entry.index.reset(); // some jsons have one anyway, would break the duplicate check
+	}
+	else if (!entry.index.has_value() && !useOriginal)
+	{
+		REX::ERROR("Skipping entry {} {} without index in file {}", entry.type, entry.form_id, file);
+		return;
 	}
 
 	std::shared_ptr<RE::TESCondition> conditions; // stays nullptr if the entry has no conditions
@@ -155,95 +168,38 @@ void Manager::processEntry(ParseData& entry, const std::string& file)
 		return;
 	}
 
-	const auto translationType = getTranslationType(entry.type);
-	const auto addConstTranslation = [&](bool ignoreIndex) {
-		if (!constTranslationContains(runtimeFormID, translationType, entry.index, ignoreIndex))
-		{
-			m_constTranslation.emplace(runtimeFormID, ConstData{ translationType, entry, conditions });
-		}
-		};
-	switch (translationType)
+	const auto formID = Utils::getRuntimeFormID(plugin, rawFormID);
+	if (m_debugInfo)
 	{
-	case TranslationType::kGameSetting:
-	case TranslationType::kFullName:
-	case TranslationType::kLoadScreenDescription:
-	case TranslationType::kMagicDescription:
-	case TranslationType::kShortName:
-	case TranslationType::kRegion:
-	case TranslationType::kWordOfPower:
-	case TranslationType::kActivationText:
-	case TranslationType::kReference:
-	{
-		addConstTranslation(true);
+		entry.string.insert(0, std::format("Debug Info: {:08X}|{}| ", formID, plugin->GetFilename()));
 	}
-	break;
-	case TranslationType::kButtonText1:
-	case TranslationType::kButtonText2:
-	case TranslationType::kQuestObjective:
-	case TranslationType::kPerkVerb:
+
+	switch (type)
 	{
-		addConstTranslation(false);
-	}
-	break;
-	case TranslationType::kRuntime1: // add to first runtime map
-	{
-		m_runtimeMap1.try_emplace(runtimeFormID, entry, conditions);
-	}
-	break;
-	case TranslationType::kRuntime2: // add to second runtime map (some form types have two different string subrecords)
-	{
-		const auto combined = Utils::packU32(0, runtimeFormID); // don't have an index, but ensure 0 to fix wrong jsons
-		m_runtimeMap2.try_emplace(combined, entry, conditions);
-	}
-	break;
+	case TranslationType::kRuntime1:
+		m_runtimeMap1.try_emplace(formID, entry, conditions);
+		break;
+	case TranslationType::kRuntime2:
 	case TranslationType::kRuntimeIndex:
-	{
-		if (!entry.index.has_value())
-		{
-			REX::ERROR("Skipping entry {} {} without index in file {}", entry.type, entry.form_id, file);
-			return;
-		}
-
-		const auto combined = Utils::packU32(*entry.index, runtimeFormID);
-		m_runtimeMap2.try_emplace(combined, entry, conditions);
-	}
-	break;
-	case TranslationType::kRuntimeLegacy: // add to legacy string key map
-	{
-		if (entry.original.has_value())
-		{
+	case TranslationType::kRuntimeLegacy:
+		if (useOriginal)
 			m_legacyMap.try_emplace(*entry.original, entry, conditions);
-			return;
-		}
-
-		if (!entry.index.has_value())
-		{
-			REX::ERROR("Skipping entry {} {} without index in file {}", entry.type, entry.form_id, file);
-			return;
-		}
-
-		const auto combined = Utils::packU32(*entry.index, runtimeFormID);
-		m_runtimeMap2.try_emplace(combined, entry, conditions);
-	}
-	break;
-	case TranslationType::kUnknown:
-	{
-		REX::DEBUG("File {} contains unknown or not visible type: {}", file, entry.type);
-	}
-	break;
-
+		else
+			m_runtimeMap2.try_emplace(Utils::packU32(entry.index.value_or(0), formID), entry, conditions);
+		break;
 	default:
-		std::unreachable();
+		if (!constTranslationContains(formID, type, entry.index))
+			m_constTranslation.emplace(formID, ConstData{ type, entry, conditions });
+		break;
 	}
 }
 
-bool Manager::constTranslationContains(const RE::FormID formID, const TranslationType type, const std::optional<std::uint32_t> index, const bool ignoreIndex) const
+bool Manager::constTranslationContains(const RE::FormID formID, const TranslationType type, const std::optional<std::uint32_t> index) const
 {
 	const auto [begin, end] = m_constTranslation.equal_range(formID);
 	return std::any_of(begin, end, [&](const auto& pair) {
 		const auto& data = pair.second;
-		return data.translationType == type &&
-			(ignoreIndex || data.index == index);
+		return data.translationType == type && data.index == index;
 		});
 }
 
