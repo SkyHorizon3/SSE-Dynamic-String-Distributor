@@ -9,13 +9,12 @@ namespace Hook
 		{
 			auto result = func(item, ownerQuest);
 
-			const char* translation = nullptr;
-			if (ownerQuest && item)
-			{
-				const std::uint32_t uniqueID = item->index + ownerQuest->currentStage;
-				translation = Manager::GetSingleton()->getTranslation(ownerQuest->formID, uniqueID, TranslationType::kRuntimeLegacy, nullptr, result);
-			}
+			if (!ownerQuest || !item || !item->owningStage || !result)
+				return result;
 
+			// the quest can already be in a later stage that doesn't have a log entry, so always use the stage of the item
+			const std::uint32_t uniqueID = item->index + item->owningStage->data.index;
+			const auto translation = Manager::GetSingleton()->getTranslation(ownerQuest->formID, uniqueID, TranslationType::kRuntimeLegacy, nullptr, result);
 			return translation == nullptr ? result : translation;
 		}
 		static inline REL::Relocation<decltype(thunk)> func;
@@ -237,6 +236,12 @@ namespace Hook
 		static void thunk()
 		{
 			func();
+
+			const auto mgr = Manager::GetSingleton();
+			const auto interval = mgr->getTimeInterval();
+			if (interval <= 0.0f) // updates disabled
+				return;
+
 			const auto ui = RE::UI::GetSingleton();
 			if (ui && ui->GameIsPaused())
 				return;
@@ -249,8 +254,7 @@ namespace Hook
 			static float counter = 0.0f;
 			counter += delta;
 
-			const auto mgr = Manager::GetSingleton();
-			if (counter < mgr->getTimeInterval())
+			if (counter < interval)
 				return;
 
 			counter = 0.0f;
