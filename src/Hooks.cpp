@@ -125,7 +125,7 @@ namespace Hook
 			const auto parentInfo = out.parentTopicInfo;
 			if (parentInfo)
 			{
-				const auto rnamTranslation = manager->getTranslation(parentInfo->formID, 0, TranslationType::kRuntime2, player, source);
+				const auto rnamTranslation = manager->getTranslation(parentInfo->formID, 0, TranslationType::kRuntime1, player, source);
 				if (rnamTranslation)
 				{
 					translation = rnamTranslation;

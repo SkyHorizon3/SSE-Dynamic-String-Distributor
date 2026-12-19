@@ -16,13 +16,15 @@ enum class TranslationType :
 	kActivationText, // ACTI RNAM, FLOR RNAM
 	kReference, // REFR FULL
 	kPerkVerb, // PERK EPFD
-	kRuntime1, // XXXX DESC, DIAL FULL
-	kRuntime2, // INFO RNAM, BOOK CNAM
+	kRuntime1, // XXXX DESC, DIAL FULL, INFO RNAM
+	kRuntime2, // BOOK CNAM
 	kRuntimeIndex, // INFO NAM1
 	kRuntimeLegacy, // QUST CNAM
 
 	kUnknown
 };
+
+TranslationType getTranslationType(std::string_view formType);
 
 struct ParseData
 {
