@@ -2,6 +2,8 @@
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_DEBUG OFF)
 
+find_path(MERGEMAPPER_INCLUDE_DIRS "MergeMapperPluginAPI.h" REQUIRED)
+
 add_library("${PROJECT_NAME}" 
 SHARED
 ${MERGEMAPPER_INCLUDE_DIRS}/MergeMapperPluginAPI.cpp
@@ -55,7 +57,6 @@ find_package(CommonLibSSE CONFIG REQUIRED)
 find_package(glaze CONFIG REQUIRED)
 find_package(boost_unordered CONFIG REQUIRED)
 find_package(boost_regex CONFIG REQUIRED)
-find_path(MERGEMAPPER_INCLUDE_DIRS "MergeMapperPluginAPI.h")
 
 # Include directories and libraries
 target_include_directories("${PROJECT_NAME}" PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
