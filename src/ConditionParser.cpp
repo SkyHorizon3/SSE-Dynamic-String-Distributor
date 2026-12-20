@@ -271,7 +271,8 @@ std::int32_t ConditionParser::GetFuncID(std::string_view a_str)
 	case "GetVATSLeftAreaFree"_h: return 516;
 	case "GetVATSBackAreaFree"_h: return 517;
 	case "GetVATSFrontAreaFree"_h: return 518;
-	case "GetLockIsBroken"_h: return 519;
+	case "GetLockIsBroken"_h: // old misspelled name
+	case "GetIsLockBroken"_h: return 519;
 	case "IsPS3"_h: return 520;
 	case "IsWin32"_h: return 521;
 	case "GetVATSRightTargetVisible"_h: return 522;
@@ -375,8 +376,10 @@ std::int32_t ConditionParser::GetFuncID(std::string_view a_str)
 	case "GetGraphVariableInt"_h: return 675;
 	case "GetCurrentShoutVariation"_h: return 676;
 	case "ShouldAttackKill"_h: return 678;
-	case "GetActivatorHeight"_h: return 680;
-	case "EPMagic_IsAdvanceSkill"_h: return 681;
+	case "GetActivatorHeight"_h: // old misspelled name
+	case "GetActivationHeight"_h: return 680;
+	case "EPMagic_IsAdvanceSkill"_h: // old misspelled name
+	case "EPModSkillUsage_IsAdvanceSkill"_h: return 681;
 	case "WornHasKeyword"_h: return 682;
 	case "GetPathingCurrentSpeed"_h: return 683;
 	case "GetPathingCurrentSpeedAngle"_h: return 684;
@@ -410,11 +413,13 @@ std::int32_t ConditionParser::GetFuncID(std::string_view a_str)
 	case "WornApparelHasKeywordCount"_h: return 722;
 	case "GetItemHealthPercent"_h: return 723;
 	case "EffectWasDualCast"_h: return 724;
-	case "GetKnockedStateEnum"_h: return 725;
+	case "GetKnockedStateEnum"_h: // old misspelled name
+	case "GetKnockStateEnum"_h: return 725;
 	case "DoesNotExist"_h: return 726;
 	case "IsOnFlyingMount"_h: return 730;
 	case "CanFlyHere"_h: return 731;
-	case "IsFlyingMountPatrolQueud"_h: return 732;
+	case "IsFlyingMountPatrolQueud"_h: // old misspelled name
+	case "IsFlyingMountPatrolQueued"_h: return 732;
 	case "IsFlyingMountFastTravelling"_h: return 733;
 	case "IsOverEncumbered"_h: return 734;
 	case "GetActorWarmth"_h: return 735;
@@ -541,8 +546,6 @@ PARAMS ConditionParser::GetFuncType(FUNC_ID a_funcID)
 	case FUNC_ID::kGetTimeDead:
 	case FUNC_ID::kIsChild:
 	case FUNC_ID::kGetLastPlayerAction:
-	case FUNC_ID::kGetCrimeGoldViolent:
-	case FUNC_ID::kGetCrimeGoldNonviolent:
 	case FUNC_ID::kGetHitLocation:
 	case FUNC_ID::kIsPC1stPerson:
 	case FUNC_ID::kGetCauseofDeath:
@@ -557,14 +560,12 @@ PARAMS ConditionParser::GetFuncType(FUNC_ID a_funcID)
 	case FUNC_ID::kGetPlayerTeammate:
 	case FUNC_ID::kGetPlayerTeammateCount:
 	case FUNC_ID::kGetActorCrimePlayerEnemy:
-	case FUNC_ID::kGetCrimeGold:
 	case FUNC_ID::kGetDestructionStage:
 	case FUNC_ID::kIsProtected:
 	case FUNC_ID::kIsCarryable:
 	case FUNC_ID::kGetConcussed:
 	case FUNC_ID::kGetMapMarkerVisible:
 	case FUNC_ID::kGetKillingBlowLimb:
-	case FUNC_ID::kCanPayCrimeGold:
 	case FUNC_ID::kGetDaysInJail:
 	case FUNC_ID::kEPAlchemyGetMakingPoison:
 	case FUNC_ID::kGetAllowWorldInteractions:
@@ -573,9 +574,6 @@ PARAMS ConditionParser::GetFuncType(FUNC_ID a_funcID)
 	case FUNC_ID::kIsPS3:
 	case FUNC_ID::kIsWin32:
 	case FUNC_ID::kGetXPForNextLevel:
-	case FUNC_ID::kGetInfamy:
-	case FUNC_ID::kGetInfamyViolent:
-	case FUNC_ID::kGetInfamyNonViolent:
 	case FUNC_ID::kIsGoreDisabled:
 	case FUNC_ID::kGetActorsInHigh:
 	case FUNC_ID::kHasLoaded3D:
@@ -687,7 +685,6 @@ PARAMS ConditionParser::GetFuncType(FUNC_ID a_funcID)
 	case FUNC_ID::kMenuMode:
 	case FUNC_ID::kIsInCombat:
 	case FUNC_ID::kIsPlayerActionActive:
-	case FUNC_ID::kGetHasNote:
 	case FUNC_ID::kIsLimbGone:
 	case FUNC_ID::kGetIsCreatureType:
 	case FUNC_ID::kGetNumericPackageData:
@@ -756,7 +753,17 @@ PARAMS ConditionParser::GetFuncType(FUNC_ID a_funcID)
 	case FUNC_ID::kGetPCFactionAttack:
 	case FUNC_ID::kGetStolenItemValueNoCrime:
 	case FUNC_ID::kGetStolenItemValue:
+	case FUNC_ID::kGetCrimeGoldViolent:
+	case FUNC_ID::kGetCrimeGoldNonviolent:
+	case FUNC_ID::kGetCrimeGold:
+	case FUNC_ID::kCanPayCrimeGold:
+	case FUNC_ID::kGetInfamy:
+	case FUNC_ID::kGetInfamyViolent:
+	case FUNC_ID::kGetInfamyNonViolent:
 		paramPair = { PARAM_TYPE::kFaction, std::nullopt };
+		break;
+	case FUNC_ID::kGetHasNote:
+		paramPair = { PARAM_TYPE::kNote, std::nullopt };
 		break;
 	case FUNC_ID::kGetIsID:
 	case FUNC_ID::kGetIsUsedItem:
@@ -984,6 +991,23 @@ PARAMS ConditionParser::GetFuncType(FUNC_ID a_funcID)
 	}
 
 	return paramPair;
+}
+
+bool ConditionParser::IsParam1Optional(FUNC_ID a_funcID)
+{
+	switch (a_funcID) {
+	// the game uses the crime faction of the actor if there is no faction
+	case FUNC_ID::kGetCrimeGoldViolent:
+	case FUNC_ID::kGetCrimeGoldNonviolent:
+	case FUNC_ID::kGetCrimeGold:
+	case FUNC_ID::kCanPayCrimeGold:
+	case FUNC_ID::kGetInfamy:
+	case FUNC_ID::kGetInfamyViolent:
+	case FUNC_ID::kGetInfamyNonViolent:
+		return true;
+	default:
+		return false;
+	}
 }
 
 RE::TESForm* ConditionParser::LookupForm(const std::string& a_str)
@@ -1244,10 +1268,10 @@ bool ConditionParser::BuildCondition(std::shared_ptr<RE::TESCondition>& a_condit
 		}
 		auto [param1Type, param2Type] = GetFuncType(*condData.functionData.function);
 		// param1
-		if (param1Type && !param1.matched) {
+		if (param1Type && !param1.matched && !IsParam1Optional(*condData.functionData.function)) {
 			return invalid("the first parameter is missing"sv);
 		}
-		if (param1Type) {
+		if (param1Type && param1.matched) {
 			VOID_PARAM param{};
 			if (ParseVoidParam(param1.str(), param, *param1Type)) {
 				condData.functionData.params[0] = std::bit_cast<void*>(param);
