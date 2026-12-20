@@ -203,6 +203,8 @@ void Manager::processEntry(ParseData& entry, const std::string& file)
 	default:
 		if (!constTranslationContains(formID, type, entry.index))
 		{
+			if (conditions)
+				m_hasConditionalTranslations = true;
 			m_constTranslation.emplace(formID, ConstData{ type, std::move(entry), std::move(conditions) });
 		}
 		break;
@@ -259,6 +261,7 @@ void Manager::parseTranslationFiles()
 
 	VMADRuntime::pending.clear();
 	m_constTranslation.clear();
+	m_hasConditionalTranslations = false;
 	m_runtimeMap1.clear();
 	m_runtimeMap2.clear();
 	m_legacyMap.clear();
@@ -435,7 +438,9 @@ void Manager::reloadConstTranslation(RE::TESForm* form, RE::TESObjectREFR* ref)
 	const auto [begin, end] = m_constTranslation.equal_range(source);
 	for (auto it = begin; it != end; ++it)
 	{
-		setConstString(form, it->second, ref);
+		// Template copies and reconstructed forms still need static entries.
+		if (!ref || it->second.conditions)
+			setConstString(form, it->second, ref);
 	}
 }
 

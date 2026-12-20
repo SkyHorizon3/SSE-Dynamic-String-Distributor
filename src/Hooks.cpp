@@ -243,7 +243,7 @@ namespace Hook
 
 			const auto mgr = Manager::GetSingleton();
 			const auto interval = mgr->getTimeInterval();
-			if (interval <= 0.0f) // updates disabled
+			if (interval <= 0.0f || !mgr->hasConditionalTranslations()) // updates disabled
 				return;
 
 			const auto ui = RE::UI::GetSingleton();

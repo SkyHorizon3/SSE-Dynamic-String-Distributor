@@ -7,6 +7,7 @@ class Manager :
 public:
 	void LoadINI();
 	bool isDebugLogEnabled() const noexcept { return m_debugLog; }
+	bool hasConditionalTranslations() const noexcept { return m_hasConditionalTranslations; }
 	float getTimeInterval() const noexcept { return m_updateInterval; }
 
 	void parseTranslationFiles();
@@ -36,6 +37,7 @@ private:
 	StringMap<TranslationData> m_legacyMap;
 
 	// INI
+	bool m_hasConditionalTranslations{};
 	bool m_debugLog{ false };
 	bool m_debugInfo{ false };
 	bool m_enablePlayerRef{ false };
