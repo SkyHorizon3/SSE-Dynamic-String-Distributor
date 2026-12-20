@@ -1,4 +1,5 @@
 #include "Manager.h"
+#include "VMADRuntime.h"
 #include "Utils.h"
 #include "StrHelper.h"
 #include "ConditionParser.h"
@@ -142,6 +143,14 @@ void Manager::processEntry(ParseData& entry, const std::string& file)
 	if (rawFormID == 0 || !plugin)
 		return;
 
+	if (entry.type == "VMAD")
+	{
+		if (rawFormID > (plugin->IsLight() ? 0xFFFu : 0xFFFFFFu) ||
+			!VMADRuntime::queue(Utils::getRuntimeFormID(plugin, rawFormID), entry))
+			REX::DEBUG("Skipped VMAD entry {} in {}", entry.form_id, file);
+		return;
+	}
+
 	const auto type = getTranslationType(entry.type);
 	if (type == TranslationType::kUnknown)
 	{
@@ -260,6 +269,7 @@ void Manager::parseTranslationFiles()
 	REX::FTimer timer;
 	timer.Start();
 
+	VMADRuntime::pending.clear();
 	m_constTranslation.clear();
 	m_runtimeMap1.clear();
 	m_runtimeMap2.clear();
@@ -291,6 +301,7 @@ void Manager::parseTranslationFiles()
 		}
 	}
 
+	VMADRuntime::publish();
 	m_loadOrder.clear();
 
 	timer.Stop();
