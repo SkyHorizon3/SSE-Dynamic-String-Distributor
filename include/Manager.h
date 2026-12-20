@@ -14,6 +14,7 @@ public:
 	void reloadConstTranslation(RE::TESForm* form, RE::TESObjectREFR* ref);
 
 	const char* getTranslation(const RE::FormID formID, const std::uint32_t index, const TranslationType type, RE::TESObjectREFR* ref, std::string_view originalText);
+	static bool supportsConditions(const RE::TESObjectREFR* ref);
 	void updateConditions(RE::TESObjectREFR* ref);
 
 private:
@@ -22,17 +23,16 @@ private:
 	void enumerateLoadOrder();
 	std::vector<std::string> processFolders();
 	std::tuple<RE::FormID, RE::TESFile*> extractFormIDAndPlugin(const std::string& formIDEntry, const std::string& file);
-	TranslationType getTranslationType(std::string_view formType);
 	void processEntry(ParseData& entry, const std::string& file);
-	bool constTranslationContains(const RE::FormID formID, const TranslationType type, const std::optional<std::uint32_t> index, const bool ignoreIndex) const;
+	bool constTranslationContains(const RE::FormID formID, const TranslationType type, const std::optional<std::uint32_t> index) const;
 	void setConstString(RE::TESForm* form, ConstData& entry, RE::TESObjectREFR* ref);
-	bool isPlayer(const RE::TESForm* const form) const;
+	bool isPlayer(const RE::FormID formID) const;
 
 	StringMap<std::pair<RE::TESFile*, std::uint32_t>> m_loadOrder;
 	MultiMap<RE::FormID, ConstData> m_constTranslation;
-	FlatMap<RE::FormID, RuntimeData> m_runtimeMap1;
-	FlatMap<std::uint64_t, RuntimeData> m_runtimeMap2;
-	StringMap<RuntimeData> m_legacyMap;
+	FlatMap<RE::FormID, TranslationData> m_runtimeMap1;
+	FlatMap<std::uint64_t, TranslationData> m_runtimeMap2;
+	StringMap<TranslationData> m_legacyMap;
 
 	// INI
 	bool m_debugLog{ false };

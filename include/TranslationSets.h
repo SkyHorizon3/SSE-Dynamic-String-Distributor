@@ -20,25 +20,22 @@ struct ParseData
 	std::optional<std::string> plugin;
 	glz::raw_json_view plugin_type{};
 	glz::raw_json_view translations{};
+	glz::raw_json_view vmad{};
 };
 
 namespace TranslationSets
 {
 	inline constexpr glz::opts options{ .error_on_unknown_keys = false };
 
-	inline std::uint32_t localID(std::string_view text, bool legacy)
+	inline std::uint32_t localID(std::string_view text)
 	{
-		const bool prefixed = text.starts_with("0x") || text.starts_with("0X");
-		if (prefixed)
+		if (text.starts_with("0x") || text.starts_with("0X"))
 			text.remove_prefix(2);
 		std::uint32_t id{};
 		const auto end = text.data() + text.size();
 		const auto result = std::from_chars(text.data(), end, id, 16);
 		if (result.ec != std::errc{} || result.ptr != end)
 			return 0;
-		// The old eight-digit notation includes a load index.
-		if (legacy && !prefixed && text.size() == 8)
-			return id & ((id >> 24) == 0xFE ? 0xFFFu : 0xFFFFFFu);
 		return id;
 	}
 
@@ -93,7 +90,7 @@ namespace TranslationSets
 			}
 			for (auto& entry : std::views::reverse(entries))
 			{
-				if (!fits(localID(entry.form_id, false), *light) || entry.type.empty() ||
+				if (!fits(localID(entry.form_id), *light) || entry.type.empty() ||
 					entry.plugin || !entry.plugin_type.str.empty() || !entry.translations.str.empty())
 				{
 					report("Invalid grouped entry: " + entry.form_id + "|" + *row.plugin);

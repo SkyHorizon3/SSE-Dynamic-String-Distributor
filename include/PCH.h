@@ -43,14 +43,12 @@
 #define NOMCX
 
 #include "RE/Skyrim.h"
-#include "REX/REX/Singleton.h"
+#include "REX/REX.h"
 #include "SKSE/SKSE.h"
 
 #include <MergeMapperPluginAPI.h>
 #include "RE.h"
 
-#include <ClibUtil/string.hpp>
-#include <ClibUtil/timer.hpp>
 #include <ClibUtil/distribution.hpp>
 
 #include <boost/unordered/unordered_node_map.hpp>
@@ -60,11 +58,10 @@
 #include <SimpleIni.h>
 #include <glaze/json.hpp>
 
-namespace string = clib_util::string;
 namespace dist = clib_util::distribution;
 
 using namespace std::literals;
-using namespace clib_util::string::literals;
+using namespace REX::STR::literals;
 
 namespace stl
 {
@@ -126,8 +123,9 @@ struct string_hash
 	std::size_t operator()(std::string_view str) const
 	{
 		std::size_t seed = 0;
-		for (auto it = str.begin(); it != str.end(); ++it) {
-			boost::hash_combine(seed, std::tolower(*it));
+		for (const unsigned char ch : str) {
+			// https://en.cppreference.com/cpp/string/byte/tolower
+			boost::hash_combine(seed, std::tolower(ch));
 		}
 		return seed;
 	}
@@ -139,11 +137,11 @@ struct string_cmp
 
 	bool operator()(const std::string& str1, const std::string& str2) const
 	{
-		return string::iequals(str1, str2);
+		return REX::STR::IEQUALS(str1, str2);
 	}
 	bool operator()(std::string_view str1, std::string_view str2) const
 	{
-		return string::iequals(str1, str2);
+		return REX::STR::IEQUALS(str1, str2);
 	}
 };
 

@@ -54,7 +54,7 @@ Restart the game after changing the language.
 === JSON Load Order
 * The conflict system works similar to the ESP/ESM/ESL-plugin list
 * Conflicting strings in plugin folders overwrite each other depending on the load order of the corresponding plugin in your load order
-* Inside of a plugin folder conflicting strings overwrite each other alphabetically by filename across both directories. For identical filenames, the language-specific file takes priority for conflicting entries. Other entries from the common file are still available
+* Inside of a plugin folder conflicting strings overwrite each other alphabetically by filename across both directories, ignoring case. For matching filenames, the language-specific file takes priority for conflicting entries. Other entries from the common file are still available
 
 * A folder named `overwrite` is processed at the very end (after all load order plugins) and has the highest priority
 

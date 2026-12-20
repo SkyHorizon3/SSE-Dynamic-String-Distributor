@@ -11,7 +11,7 @@ using PARAMS = std::pair<std::optional<PARAM_TYPE>, std::optional<PARAM_TYPE>>;
 class ConditionParser
 {
 public:
-	static void BuildCondition(std::shared_ptr<RE::TESCondition>& a_condition, const std::vector<std::string>& a_conditionList);
+	static bool BuildCondition(std::shared_ptr<RE::TESCondition>& a_condition, const std::vector<std::string>& a_conditionList);
 
 private:
 	union VOID_PARAM
@@ -24,6 +24,7 @@ private:
 
 	static std::int32_t GetFuncID(std::string_view a_str);
 	static PARAMS       GetFuncType(FUNC_ID a_funcID);
+	static bool         IsParam1Optional(FUNC_ID a_funcID);
 	static RE::TESForm* LookupForm(const std::string& a_str);
 	static bool         ParseVoidParam(const std::string& a_str, VOID_PARAM& a_param, PARAM_TYPE a_type);
 

@@ -17,47 +17,32 @@ enum class TranslationType :
 	kActivationText, // ACTI RNAM, FLOR RNAM
 	kReference, // REFR FULL
 	kPerkVerb, // PERK EPFD
-	kRuntime1, // XXXX DESC, DIAL FULL
-	kRuntime2, // INFO RNAM, BOOK CNAM
+	kRuntime1, // XXXX DESC, DIAL FULL, INFO RNAM
+	kRuntime2, // BOOK CNAM
 	kRuntimeIndex, // INFO NAM1
 	kRuntimeLegacy, // QUST CNAM
 
 	kUnknown
 };
 
-struct ConditionData
-{
-	bool buildConditions(const std::optional<std::vector<std::string>>& conditionList);
-	std::tuple<const char*, bool> decideText(RE::TESObjectREFR* ref, const char* currentText, const char* replacerText);
+TranslationType getTranslationType(std::string_view formType);
+bool isIndexRequired(TranslationType type);
 
-	std::string originalText;
+struct TranslationData
+{
+	explicit TranslationData(ParseData&& entry, std::shared_ptr<RE::TESCondition> conditions);
+	std::tuple<const char*, bool> decideText(RE::TESObjectREFR* ref, std::string_view currentText);
+
+	std::string replacerText;
+	std::optional<std::string> originalText;
 	std::shared_ptr<RE::TESCondition> conditions;
-	bool lastConditionState{ false };
 };
 
-struct ConstData
+struct ConstData : TranslationData
 {
-	explicit ConstData(const TranslationType type, const ParseData& entry);
-	inline std::tuple<const char*, bool> decideText(RE::TESObjectREFR* ref, std::string_view origStr, std::string_view replaceStr)
-	{
-		return data.decideText(ref, origStr.data(), replaceStr.data());
-	}
+	explicit ConstData(const TranslationType type, ParseData&& entry, std::shared_ptr<RE::TESCondition> conditions);
 
 	TranslationType translationType;
-	std::string replacerText;
 	std::optional<std::uint32_t> index;
-	std::optional<std::string> editor_id;
-	ConditionData data;
-};
-
-struct RuntimeData
-{
-	explicit RuntimeData(const ParseData& entry);
-	inline std::tuple<const char*, bool> decideText(RE::TESObjectREFR* ref, std::string_view origStr, std::string_view replaceStr)
-	{
-		return data.decideText(ref, origStr.data(), replaceStr.data());
-	}
-
-	std::string replacerText;
-	ConditionData data;
+	std::optional<std::string> editor_id; // only set for GMST DATA
 };

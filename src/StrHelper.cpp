@@ -3,6 +3,15 @@
 
 namespace StrHelper
 {
+	static void updateCrosshairs()
+	{
+		if (const auto pl = RE::PlayerCharacter::GetSingleton())
+		{
+			// the game updates the crosshair text once in the next player update, no matter how often we set this
+			pl->GetPlayerFlags().shouldUpdateCrosshair = true;
+		}
+	}
+
 	void fixedStringChange(RE::BSFixedString& to, const char* str, bool update)
 	{
 		if (!str)
@@ -13,10 +22,7 @@ namespace StrHelper
 
 		if (update)
 		{
-			if (const auto pl = RE::PlayerCharacter::GetSingleton())
-			{
-				pl->UpdateCrosshairs();
-			}
+			updateCrosshairs();
 		}
 	}
 
@@ -24,7 +30,7 @@ namespace StrHelper
 	{
 		const auto formtype = RE::FormTypeToString(form->GetFormType());
 		const auto modname = Utils::getModName(form);
-		SKSE::log::error("Tried to cast {:08X} to an invalid form type - Actual Formtype: {} - Plugin: {}", form->formID, formtype, modname);
+		REX::ERROR("Tried to cast {:08X} to an invalid form type - Actual Formtype: {} - Plugin: {}", form->formID, formtype, modname);
 	}
 
 	void setGameSettingString(const ConstData& entry) // GMST DATA
@@ -33,7 +39,7 @@ namespace StrHelper
 		const auto& newString = entry.replacerText;
 		if (!name.has_value())
 		{
-			SKSE::log::error("Couldn't inject string \"{}\"! The editorID is missing!", newString);
+			REX::ERROR("Couldn't inject string \"{}\"! The editorID is missing!", newString);
 			return;
 		}
 
@@ -41,7 +47,7 @@ namespace StrHelper
 		const auto setting = RE::GameSettingCollection::GetSingleton()->GetSetting(settingStr.c_str());
 		if (!setting)
 		{
-			SKSE::log::debug("Failed to set GameSetting string for {}.", settingStr);
+			REX::DEBUG("Failed to set GameSetting string for {}.", settingStr);
 			return;
 		}
 
@@ -53,25 +59,16 @@ namespace StrHelper
 
 	void setMessageBoxButtonStrings(RE::TESForm* form, const ConstData& entry) //MESG ITXT
 	{
-		const auto& index = entry.index;
+		const auto index = *entry.index;
 		const auto& newString = entry.replacerText;
-		if (!index.has_value())
-		{
-			SKSE::log::error("Couldn't inject string \"{}\"! The index is missing!", newString);
-			return;
-		}
-
-		const auto message = form->As<RE::BGSMessage>();
+		const auto message = castOrReport<RE::BGSMessage>(form);
 		if (!message)
-		{
-			report(form);
 			return;
-		}
 
 		std::uint32_t pos = 0;
 		for (const auto& button : message->menuButtons)
 		{
-			if (button && pos == (*index))
+			if (button && pos == index)
 			{
 				fixedStringChange(button->text, newString.c_str(), false);
 			}
@@ -82,20 +79,11 @@ namespace StrHelper
 
 	void setPerkMessageBoxButtonStrings(RE::TESForm* form, const ConstData& entry)  //PERK EPF2
 	{
-		const auto& index = entry.index;
+		const auto index = *entry.index;
 		const auto& newString = entry.replacerText;
-		if (!index.has_value())
-		{
-			SKSE::log::error("Couldn't inject string \"{}\"! The index is missing!", newString);
-			return;
-		}
-
-		const auto perk = form->As<RE::BGSPerk>();
+		const auto perk = castOrReport<RE::BGSPerk>(form);
 		if (!perk)
-		{
-			report(form);
 			return;
-		}
 
 		for (const auto& perkEntry : perk->perkEntries)
 		{
@@ -103,15 +91,12 @@ namespace StrHelper
 				continue;
 
 			const auto* entryPoint = static_cast<RE::BGSEntryPointPerkEntry*>(perkEntry);
-			if (!entryPoint)
-				continue;
-
 			const auto data = entryPoint->functionData;
 			if (!data || data->GetType() != RE::BGSEntryPointFunctionData::ENTRY_POINT_FUNCTION_DATA::kActivateChoice)
 				continue;
 
 			const auto func = static_cast<RE::BGSEntryPointFunctionDataActivateChoice*>(data);
-			if (func && func->GetID() == (*index))
+			if (func->GetID() == index)
 			{
 				fixedStringChange(func->label, newString.c_str(), false);
 			}
@@ -135,29 +120,17 @@ namespace StrHelper
 				continue;
 
 			auto* mapData = static_cast<RE::TESRegionDataMap*>(region);
-			if (!mapData)
-				continue;
-
 			fixedStringChange(mapData->mapName, entry.replacerText.c_str(), false);
 		}
 	}
 
 	void setEntryPointStrings(RE::TESForm* form, const ConstData& entry) //PERK EPFD
 	{
-		const auto& index = entry.index;
+		const auto index = *entry.index;
 		const auto& newString = entry.replacerText;
-		if (!index.has_value())
-		{
-			SKSE::log::error("Couldn't inject string \"{}\"! The index is missing!", newString);
-			return;
-		}
-
-		const auto perk = form->As<RE::BGSPerk>();
+		const auto perk = castOrReport<RE::BGSPerk>(form);
 		if (!perk)
-		{
-			report(form);
 			return;
-		}
 
 		const std::uint32_t entryCount = perk->perkEntries.size();
 		std::uint32_t textFuncFound = 0;
@@ -172,20 +145,14 @@ namespace StrHelper
 				continue;
 
 			const auto* entryPoint = static_cast<RE::BGSEntryPointPerkEntry*>(perkEntry);
-			if (!entryPoint)
-				continue;
-
 			const auto data = entryPoint->functionData;
 			if (!data || data->GetType() != RE::BGSEntryPointFunctionData::ENTRY_POINT_FUNCTION_DATA::kText)
 				continue;
 
-			if (textFuncFound == (*index))
+			if (textFuncFound == index)
 			{
 				const auto func = static_cast<RE::BGSEntryPointFunctionDataText*>(data);
-				if (func)
-				{
-					fixedStringChange(func->text, newString.c_str(), false);
-				}
+				fixedStringChange(func->text, newString.c_str(), false);
 			}
 
 			++textFuncFound;
@@ -194,24 +161,15 @@ namespace StrHelper
 
 	void setQuestObjectiveStrings(RE::TESForm* form, const ConstData& entry) //QUST NNAM
 	{
-		const auto& index = entry.index;
+		const auto index = *entry.index;
 		const auto& newString = entry.replacerText;
-		if (!index.has_value())
-		{
-			SKSE::log::error("Couldn't inject string: \"{}\"! The index is missing!", newString);
-			return;
-		}
-
-		const auto quest = form->As<RE::TESQuest>();
+		const auto quest = castOrReport<RE::TESQuest>(form);
 		if (!quest)
-		{
-			report(form);
 			return;
-		}
 
 		for (const auto& objective : quest->objectives)
 		{
-			if (objective && objective->index == (*index))
+			if (objective && objective->index == index)
 			{
 				fixedStringChange(objective->displayText, newString.c_str(), false);
 			}
@@ -221,36 +179,39 @@ namespace StrHelper
 	void setActivateOverrideStrings(RE::TESForm* form, ConstData& entry, RE::TESObjectREFR* ref)
 	{
 		auto& overrideMap = RE::getActivateTextOverrideMap();
-		const auto& newString = entry.replacerText;
 
 		const auto it = overrideMap.find(form->formID);
-		if (it != overrideMap.end())
+		RE::BSFixedString text = it != overrideMap.end() ? it->second : RE::BSFixedString{};
+
+		const auto [str, update] = entry.decideText(ref, text);
+		if (!str)
+			return;
+
+		const auto& originalText = entry.originalText;
+		if (originalText && originalText->empty() && str == originalText->c_str())
 		{
-			auto [str, update] = entry.decideText(ref, it->second, newString);
-			fixedStringChange(it->second, str, update);
+			// remove ours to get the default verb back
+			overrideMap.erase(form->formID);
 		}
 		else
 		{
-			RE::BSFixedString temp;
-			auto [str, update] = entry.decideText(ref, temp, newString);
-			if (str)
-			{
-				fixedStringChange(temp, str, update);
-				overrideMap.emplace(form->formID, temp);
-			}
+			fixedStringChange(text, str, false);
+			overrideMap.insert_or_assign(form->formID, text);
+		}
+
+		if (update)
+		{
+			updateCrosshairs();
 		}
 	}
 
 	void setReferenceStrings(RE::TESForm* form, const ConstData& entry)
 	{
-		const auto ref = form->As<RE::TESObjectREFR>();
+		const auto ref = castOrReport<RE::TESObjectREFR>(form);
 		if (!ref)
-		{
-			report(form);
 			return;
-		}
 
-		const auto marker = ref ? ref->extraList.GetByType<RE::ExtraMapMarker>() : nullptr;
+		const auto marker = ref->extraList.GetByType<RE::ExtraMapMarker>();
 		const auto data = marker ? marker->mapData : nullptr;
 		if (data)
 		{

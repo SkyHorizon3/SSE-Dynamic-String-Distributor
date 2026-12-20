@@ -8,6 +8,17 @@ namespace StrHelper
 	void fixedStringChange(RE::BSFixedString& to, const char* str, bool update);
 	void report(const RE::TESForm* const form);
 
+	template <class T>
+	T* castOrReport(RE::TESForm* form)
+	{
+		const auto result = form->As<T>();
+		if (!result)
+		{
+			report(form);
+		}
+		return result;
+	}
+
 	void setGameSettingString(const ConstData& entry);
 	void setMessageBoxButtonStrings(RE::TESForm* form, const ConstData& entry);
 	void setPerkMessageBoxButtonStrings(RE::TESForm* form, const ConstData& entry);

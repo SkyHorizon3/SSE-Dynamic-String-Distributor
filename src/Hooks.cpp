@@ -9,13 +9,12 @@ namespace Hook
 		{
 			auto result = func(item, ownerQuest);
 
-			const char* translation = nullptr;
-			if (ownerQuest && item)
-			{
-				const std::uint32_t uniqueID = item->index + ownerQuest->currentStage;
-				translation = Manager::GetSingleton()->getTranslation(ownerQuest->formID, uniqueID, TranslationType::kRuntimeLegacy, nullptr, result);
-			}
+			if (!ownerQuest || !item || !item->owningStage || !result)
+				return result;
 
+			// the quest can already be in a later stage that doesn't have a log entry, so always use the stage of the item
+			const std::uint32_t uniqueID = item->index + item->owningStage->data.index;
+			const auto translation = Manager::GetSingleton()->getTranslation(ownerQuest->formID, uniqueID, TranslationType::kRuntimeLegacy, nullptr, result);
 			return translation == nullptr ? result : translation;
 		}
 		static inline REL::Relocation<decltype(thunk)> func;
@@ -73,14 +72,9 @@ namespace Hook
 				return result;
 
 			auto responseTopicInfo = topicInfo;
-			auto linkedResponseInfo = topicInfo->dataInfo;
-
-			if (linkedResponseInfo)
+			while (responseTopicInfo->dataInfo)
 			{
-				for (auto i = linkedResponseInfo; i; i = i->dataInfo)
-				{
-					responseTopicInfo = i;
-				}
+				responseTopicInfo = responseTopicInfo->dataInfo;
 			}
 
 			auto topicMgr = RE::MenuTopicManager::GetSingleton();
@@ -89,7 +83,7 @@ namespace Hook
 			const auto manager = Manager::GetSingleton();
 			for (auto response = result->head; response; response = response->next)
 			{
-				SKSE::log::debug("Original string: {} - TopicInfoFormID: {:08X} - LinkedResponseFormID: {:08X} - ResponseNumber: {}", response->responseText.c_str(), topicInfo->formID, responseTopicInfo->formID, response->responseNumber);
+				REX::DEBUG("Original string: {} - TopicInfoFormID: {:08X} - LinkedResponseFormID: {:08X} - ResponseNumber: {}", response->responseText.c_str(), topicInfo->formID, responseTopicInfo->formID, response->responseNumber);
 
 				const auto translation = manager->getTranslation(responseTopicInfo->formID, response->responseNumber, TranslationType::kRuntimeIndex, speaker, response->responseText);
 				if (translation)
@@ -109,28 +103,40 @@ namespace Hook
 		}
 	};
 
-	struct DialogueMenuTextHook //DIAL FULL, INFO RNAM
+	struct TopicFullNameHook //DIAL FULL
+	{
+		// The dialogue menu only asks for the topic name if the info has no own prompt (INFO RNAM)
+		static const char* thunk(const RE::TESFullName* fullName)
+		{
+			const auto result = func(fullName);
+			if (!fullName || !result)
+				return result;
+
+			const auto topic = static_cast<const RE::TESTopic*>(fullName);
+			const auto player = RE::PlayerCharacter::GetSingleton();
+			const auto translation = Manager::GetSingleton()->getTranslation(topic->formID, 0, TranslationType::kRuntime1, player, result);
+			return translation ? translation : result;
+		}
+		static inline REL::Relocation<decltype(thunk)> func;
+
+		static void Install()
+		{
+			REL::Relocation<std::uintptr_t> vtbl{ RE::TESTopic::VTABLE[1] }; // TESFullName
+			func = vtbl.write_vfunc(0x5, thunk);
+		}
+	};
+
+	struct DialogueMenuTextHook //INFO RNAM
 	{
 		static void thunk(RE::MenuTopicManager::Dialogue& out, const char* source, std::uint64_t maxLen)
 		{
-			const auto manager = Manager::GetSingleton();
 			const char* translation = nullptr;
-
-			auto player = RE::PlayerCharacter::GetSingleton();
-			const auto parent = out.parentTopic;
-			if (parent)
-			{
-				translation = manager->getTranslation(parent->formID, 0, TranslationType::kRuntime1, player, source);
-			}
 
 			const auto parentInfo = out.parentTopicInfo;
 			if (parentInfo)
 			{
-				const auto rnamTranslation = manager->getTranslation(parentInfo->formID, 0, TranslationType::kRuntime2, player, source);
-				if (rnamTranslation)
-				{
-					translation = rnamTranslation;
-				}
+				const auto player = RE::PlayerCharacter::GetSingleton();
+				translation = Manager::GetSingleton()->getTranslation(parentInfo->formID, 0, TranslationType::kRuntime1, player, source);
 			}
 
 			func(out, translation ? translation : source, maxLen);
@@ -139,16 +145,10 @@ namespace Hook
 
 		static void Install()
 		{
-			constexpr auto address = RELOCATION_ID(34434, 35254);
-
-			REL::Relocation<std::uintptr_t> target1{ address, REL::Relocate(0xCC, 0x226) };
-			stl::write_thunk_call<DialogueMenuTextHook>(target1.address());
-
-			if (REL::Module::IsAE())
-			{
-				REL::Relocation<std::uintptr_t> target2{ address, 0x115 };
-				stl::write_thunk_call<DialogueMenuTextHook>(target2.address());
-			}
+			// SE/VR: one call sets the text for both INFO RNAM and DIAL FULL
+			// AE: both have their own call, this is the one for INFO RNAM
+			REL::Relocation<std::uintptr_t> target{ RELOCATION_ID(34434, 35254), REL::Relocate(0xCC, 0x226) };
+			stl::write_thunk_call<DialogueMenuTextHook>(target.address());
 		}
 	};
 
@@ -159,7 +159,7 @@ namespace Hook
 		static void thunk(RE::TESDataHandler* handler)
 		{
 			Manager::GetSingleton()->parseTranslationFiles();
-			func(handler); // first NPCFullNameCopyComponent calls run here
+			func(handler); // first NPCCopyFromTemplateForms calls run here
 		}
 		static inline REL::Relocation<decltype(thunk)> func;
 
@@ -175,26 +175,29 @@ namespace Hook
 		}
 	};
 
-	struct NPCFullNameCopyComponent
+	struct NPCCopyFromTemplateForms
 	{
-		static void thunk(RE::TESFullName* to, RE::BaseFormComponent* from)
+		// The game copies FULL and SHRT from the template here
+		// runs for every plugin NPC after loading and for the temporary NPCs of leveled references, only those have a pickedNPC
+		static void thunk(RE::TESActorBaseData* data, RE::TESNPC* pickedNPC)
 		{
-			auto fromForm = skyrim_cast<RE::TESNPC*>(from);
-			if (fromForm)
+			if (pickedNPC) // copies from plugin NPCs, we already changed those
 			{
-				// NPCs copy their FullName all the time
-				// also reload NPC_ SHRT here, gets copied afterwards
-				Manager::GetSingleton()->reloadConstTranslation(fromForm, nullptr);
+				func(data, pickedNPC);
+				return;
 			}
 
-			func(to, from); // call original just for compatibility reasons
+			const auto npc = static_cast<RE::TESNPC*>(data);
+			RE::storeNPCNameTemplate(npc);
+			func(data, pickedNPC);
+			Manager::GetSingleton()->reloadConstTranslation(npc, nullptr);
 		}
 		static inline REL::Relocation<decltype(thunk)> func;
 
 		static void Install()
 		{
-			REL::Relocation<std::uintptr_t> target{ REL::VariantID(14544, 14716, 0x1A69B0) };
-			stl::hook_function_prologue<NPCFullNameCopyComponent, 6>(target.address());
+			REL::Relocation<std::uintptr_t> vtbl{ RE::TESNPC::VTABLE[1] }; // TESActorBaseData
+			func = vtbl.write_vfunc(0x4, thunk);
 		}
 	};
 
@@ -237,6 +240,12 @@ namespace Hook
 		static void thunk()
 		{
 			func();
+
+			const auto mgr = Manager::GetSingleton();
+			const auto interval = mgr->getTimeInterval();
+			if (interval <= 0.0f) // updates disabled
+				return;
+
 			const auto ui = RE::UI::GetSingleton();
 			if (ui && ui->GameIsPaused())
 				return;
@@ -249,8 +258,7 @@ namespace Hook
 			static float counter = 0.0f;
 			counter += delta;
 
-			const auto mgr = Manager::GetSingleton();
-			if (counter < mgr->getTimeInterval())
+			if (counter < interval)
 				return;
 
 			counter = 0.0f;
@@ -259,13 +267,24 @@ namespace Hook
 			if (!tes)
 				return;
 
-			const auto callback = [mgr](RE::TESObjectREFR* ref) -> RE::BSContainer::ForEachResult
+			static std::vector<RE::NiPointer<RE::TESObjectREFR>> refs;
+			const auto callback = [](RE::TESObjectREFR* ref) -> RE::BSContainer::ForEachResult
 				{
-					mgr->updateConditions(ref);
+					if (Manager::supportsConditions(ref))
+					{
+						refs.emplace_back(ref);
+					}
 					return RE::BSContainer::ForEachResult::kContinue;
 				};
 
 			tes->ForEachReference(callback);
+
+			for (const auto& ref : refs)
+			{
+				mgr->updateConditions(ref.get());
+			}
+
+			refs.clear();
 		}
 		static inline REL::Relocation<decltype(thunk)> func;
 
@@ -292,14 +311,15 @@ namespace Hook
 	void InstallHooks()
 	{
 		DataHandlerInitAllForms::Install();
-		NPCFullNameCopyComponent::Install();
+		NPCCopyFromTemplateForms::Install();
 		GetDescription::Install();
 		GetLogEntryHook::Install();
 		GetResponseListHook::Install();
+		TopicFullNameHook::Install();
 		DialogueMenuTextHook::Install();
 		ReconstructForms::Install();
 		MainUpdate::Install();
 
-		SKSE::log::info("{} done!", __FUNCTION__);
+		REX::INFO("{} done!", __FUNCTION__);
 	}
 }

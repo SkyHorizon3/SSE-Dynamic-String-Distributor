@@ -23,7 +23,7 @@ int main(int argc, char** argv)
 	const auto de = folder / "Languages" / "german";
 	fs::create_directories(ru / "nested");
 	fs::create_directories(de);
-	for (const auto& path : { folder / "Z.json", folder / "A.json", ru / "A.json", ru / "B.JSON",
+	for (const auto& path : { folder / "Z.json", folder / "A.json", ru / "a.json", ru / "B.JSON",
 		ru / "ignored.txt", ru / "nested" / "C.json", de / "X.json" })
 		std::ofstream(path) << "[]";
 
@@ -31,7 +31,7 @@ int main(int argc, char** argv)
 	const Files common{ (folder / "Z.json").string(), (folder / "A.json").string() };
 	assert(collect(folder, "") == common);
 	assert(collect(folder, "english") == common);
-	assert((collect(folder, "russian") == Files{ common.front(), (ru / "B.JSON").string(), (ru / "A.json").string(), common.back() }));
+	assert((collect(folder, "russian") == Files{ common.front(), (ru / "B.JSON").string(), (ru / "a.json").string(), common.back() }));
 	assert((collect(folder, "german") == Files{ common.front(), (de / "X.json").string(), common.back() }));
 	const auto overwrite = folder / "overwrite";
 	const auto only = overwrite / "Languages" / "russian" / "Only.json";
@@ -59,7 +59,7 @@ int main(int argc, char** argv)
 				if (file.is_regular_file() && ext == ".json")
 					legacy.push_back(file.path().string());
 			}
-			std::ranges::sort(legacy, std::greater<>{});
+			std::ranges::sort(legacy, [](const auto& a, const auto& b) { return _stricmp(a.c_str(), b.c_str()) > 0; });
 			assert(collect(dir, "") == legacy);
 			count += legacy.size();
 		}

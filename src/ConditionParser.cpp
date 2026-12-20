@@ -1,8 +1,25 @@
 #include "ConditionParser.h"
 
+template <class T>
+static bool TryToNum(const std::string& a_str, T& a_out)
+{
+	try {
+		a_out = REX::STR::TO_NUM<T>(a_str);
+		return true;
+	}
+	catch (const std::exception&) {
+		return false;
+	}
+}
+
+static bool IsNone(std::string_view a_str)
+{
+	return REX::STR::IEQUALS(a_str, "NONE"sv);
+}
+
 std::int32_t ConditionParser::GetFuncID(std::string_view a_str)
 {
-	switch (string::const_hash(a_str))
+	switch (REX::STR::CONST_HASH(a_str))
 	{
 	case "GetWantBlocking"_h: return 0;
 	case "GetDistance"_h: return 1;
@@ -254,7 +271,8 @@ std::int32_t ConditionParser::GetFuncID(std::string_view a_str)
 	case "GetVATSLeftAreaFree"_h: return 516;
 	case "GetVATSBackAreaFree"_h: return 517;
 	case "GetVATSFrontAreaFree"_h: return 518;
-	case "GetLockIsBroken"_h: return 519;
+	case "GetLockIsBroken"_h: // old misspelled name
+	case "GetIsLockBroken"_h: return 519;
 	case "IsPS3"_h: return 520;
 	case "IsWin32"_h: return 521;
 	case "GetVATSRightTargetVisible"_h: return 522;
@@ -358,8 +376,10 @@ std::int32_t ConditionParser::GetFuncID(std::string_view a_str)
 	case "GetGraphVariableInt"_h: return 675;
 	case "GetCurrentShoutVariation"_h: return 676;
 	case "ShouldAttackKill"_h: return 678;
-	case "GetActivatorHeight"_h: return 680;
-	case "EPMagic_IsAdvanceSkill"_h: return 681;
+	case "GetActivatorHeight"_h: // old misspelled name
+	case "GetActivationHeight"_h: return 680;
+	case "EPMagic_IsAdvanceSkill"_h: // old misspelled name
+	case "EPModSkillUsage_IsAdvanceSkill"_h: return 681;
 	case "WornHasKeyword"_h: return 682;
 	case "GetPathingCurrentSpeed"_h: return 683;
 	case "GetPathingCurrentSpeedAngle"_h: return 684;
@@ -393,11 +413,13 @@ std::int32_t ConditionParser::GetFuncID(std::string_view a_str)
 	case "WornApparelHasKeywordCount"_h: return 722;
 	case "GetItemHealthPercent"_h: return 723;
 	case "EffectWasDualCast"_h: return 724;
-	case "GetKnockedStateEnum"_h: return 725;
+	case "GetKnockedStateEnum"_h: // old misspelled name
+	case "GetKnockStateEnum"_h: return 725;
 	case "DoesNotExist"_h: return 726;
 	case "IsOnFlyingMount"_h: return 730;
 	case "CanFlyHere"_h: return 731;
-	case "IsFlyingMountPatrolQueud"_h: return 732;
+	case "IsFlyingMountPatrolQueud"_h: // old misspelled name
+	case "IsFlyingMountPatrolQueued"_h: return 732;
 	case "IsFlyingMountFastTravelling"_h: return 733;
 	case "IsOverEncumbered"_h: return 734;
 	case "GetActorWarmth"_h: return 735;
@@ -524,8 +546,6 @@ PARAMS ConditionParser::GetFuncType(FUNC_ID a_funcID)
 	case FUNC_ID::kGetTimeDead:
 	case FUNC_ID::kIsChild:
 	case FUNC_ID::kGetLastPlayerAction:
-	case FUNC_ID::kGetCrimeGoldViolent:
-	case FUNC_ID::kGetCrimeGoldNonviolent:
 	case FUNC_ID::kGetHitLocation:
 	case FUNC_ID::kIsPC1stPerson:
 	case FUNC_ID::kGetCauseofDeath:
@@ -540,14 +560,12 @@ PARAMS ConditionParser::GetFuncType(FUNC_ID a_funcID)
 	case FUNC_ID::kGetPlayerTeammate:
 	case FUNC_ID::kGetPlayerTeammateCount:
 	case FUNC_ID::kGetActorCrimePlayerEnemy:
-	case FUNC_ID::kGetCrimeGold:
 	case FUNC_ID::kGetDestructionStage:
 	case FUNC_ID::kIsProtected:
 	case FUNC_ID::kIsCarryable:
 	case FUNC_ID::kGetConcussed:
 	case FUNC_ID::kGetMapMarkerVisible:
 	case FUNC_ID::kGetKillingBlowLimb:
-	case FUNC_ID::kCanPayCrimeGold:
 	case FUNC_ID::kGetDaysInJail:
 	case FUNC_ID::kEPAlchemyGetMakingPoison:
 	case FUNC_ID::kGetAllowWorldInteractions:
@@ -556,9 +574,6 @@ PARAMS ConditionParser::GetFuncType(FUNC_ID a_funcID)
 	case FUNC_ID::kIsPS3:
 	case FUNC_ID::kIsWin32:
 	case FUNC_ID::kGetXPForNextLevel:
-	case FUNC_ID::kGetInfamy:
-	case FUNC_ID::kGetInfamyViolent:
-	case FUNC_ID::kGetInfamyNonViolent:
 	case FUNC_ID::kIsGoreDisabled:
 	case FUNC_ID::kGetActorsInHigh:
 	case FUNC_ID::kHasLoaded3D:
@@ -670,7 +685,6 @@ PARAMS ConditionParser::GetFuncType(FUNC_ID a_funcID)
 	case FUNC_ID::kMenuMode:
 	case FUNC_ID::kIsInCombat:
 	case FUNC_ID::kIsPlayerActionActive:
-	case FUNC_ID::kGetHasNote:
 	case FUNC_ID::kIsLimbGone:
 	case FUNC_ID::kGetIsCreatureType:
 	case FUNC_ID::kGetNumericPackageData:
@@ -739,7 +753,17 @@ PARAMS ConditionParser::GetFuncType(FUNC_ID a_funcID)
 	case FUNC_ID::kGetPCFactionAttack:
 	case FUNC_ID::kGetStolenItemValueNoCrime:
 	case FUNC_ID::kGetStolenItemValue:
+	case FUNC_ID::kGetCrimeGoldViolent:
+	case FUNC_ID::kGetCrimeGoldNonviolent:
+	case FUNC_ID::kGetCrimeGold:
+	case FUNC_ID::kCanPayCrimeGold:
+	case FUNC_ID::kGetInfamy:
+	case FUNC_ID::kGetInfamyViolent:
+	case FUNC_ID::kGetInfamyNonViolent:
 		paramPair = { PARAM_TYPE::kFaction, std::nullopt };
+		break;
+	case FUNC_ID::kGetHasNote:
+		paramPair = { PARAM_TYPE::kNote, std::nullopt };
 		break;
 	case FUNC_ID::kGetIsID:
 	case FUNC_ID::kGetIsUsedItem:
@@ -969,9 +993,33 @@ PARAMS ConditionParser::GetFuncType(FUNC_ID a_funcID)
 	return paramPair;
 }
 
+bool ConditionParser::IsParam1Optional(FUNC_ID a_funcID)
+{
+	switch (a_funcID) {
+	// the game uses the crime faction of the actor if there is no faction
+	case FUNC_ID::kGetCrimeGoldViolent:
+	case FUNC_ID::kGetCrimeGoldNonviolent:
+	case FUNC_ID::kGetCrimeGold:
+	case FUNC_ID::kCanPayCrimeGold:
+	case FUNC_ID::kGetInfamy:
+	case FUNC_ID::kGetInfamyViolent:
+	case FUNC_ID::kGetInfamyNonViolent:
+		return true;
+	default:
+		return false;
+	}
+}
+
 RE::TESForm* ConditionParser::LookupForm(const std::string& a_str)
 {
-	auto formOrEditorID = dist::get_record(a_str);
+	dist::record formOrEditorID;
+	try {
+		formOrEditorID = dist::get_record(a_str);
+	}
+	catch (const std::exception&) { // invalid formID
+		return nullptr;
+	}
+
 	if (auto formid_pair = std::get_if<dist::formid_pair>(&formOrEditorID)) {
 		if (auto& [formID, modName] = *formid_pair; formID) {
 			if (g_mergeMapperInterface && modName) {
@@ -1002,17 +1050,15 @@ bool ConditionParser::ParseVoidParam(const std::string& a_str, VOID_PARAM& a_par
 	case PARAM_TYPE::kInt:
 	case PARAM_TYPE::kStage:
 	case PARAM_TYPE::kRelationshipRank:
-		a_param.i = string::to_num<std::int32_t>(a_str);
-		break;
+		return IsNone(a_str) || TryToNum(a_str, a_param.i);
 	case PARAM_TYPE::kFloat:
-		a_param.f = string::to_num<float>(a_str);
-		break;
+		return IsNone(a_str) || TryToNum(a_str, a_param.f);
 	case PARAM_TYPE::kActorValue:
 		a_param.i = static_cast<std::int32_t>(RE::ActorValueList::GetSingleton()->LookupActorValueByName(a_str.c_str()));
-		break;
+		return a_param.i >= 0 && a_param.i < static_cast<std::int32_t>(RE::ActorValue::kTotal);
 	case RE::SCRIPT_PARAM_TYPE::kAxis:
 	{
-		switch (string::const_hash(a_str)) {
+		switch (REX::STR::CONST_HASH(a_str)) {
 		case "X"_h:
 			a_param.i = 0;
 			break;
@@ -1023,13 +1069,12 @@ bool ConditionParser::ParseVoidParam(const std::string& a_str, VOID_PARAM& a_par
 			a_param.i = 2;
 			break;
 		default:
-			a_param.i = -1;
-			break;
+			return false;
 		}
 	}
 	break;
 	case RE::SCRIPT_PARAM_TYPE::kSex:
-		switch (string::const_hash(a_str)) {
+		switch (REX::STR::CONST_HASH(a_str)) {
 		case "Male"_h:
 			a_param.i = RE::SEX::kMale;
 			break;
@@ -1037,16 +1082,15 @@ bool ConditionParser::ParseVoidParam(const std::string& a_str, VOID_PARAM& a_par
 			a_param.i = RE::SEX::kFemale;
 			break;
 		default:
-			a_param.i = -1;
-			break;
+			return false;
 		}
 		break;
 	case PARAM_TYPE::kFormType:
 		a_param.i = static_cast<std::int32_t>(RE::stringToObjectType(a_str));
-		break;
+		return a_param.i != static_cast<std::int32_t>(RE::OBJECT_TYPE::kInvalid);
 	case PARAM_TYPE::kCastingSource:
 	{
-		switch (string::const_hash(a_str)) {
+		switch (REX::STR::CONST_HASH(a_str)) {
 		case "Instant"_h:
 			a_param.i = static_cast<std::int32_t>(RE::MagicSystem::CastingSource::kInstant);
 			break;
@@ -1060,14 +1104,13 @@ bool ConditionParser::ParseVoidParam(const std::string& a_str, VOID_PARAM& a_par
 			a_param.i = static_cast<std::int32_t>(RE::MagicSystem::CastingSource::kOther);
 			break;
 		default:
-			a_param.i = -1;
-			break;
+			return false;
 		}
 	}
 	break;
 	case PARAM_TYPE::kWardState:
 	{
-		switch (string::const_hash(a_str)) {
+		switch (REX::STR::CONST_HASH(a_str)) {
 		case "Absorb"_h:
 			a_param.i = static_cast<std::int32_t>(RE::MagicSystem::WardState::kAbsorb);
 			break;
@@ -1078,8 +1121,7 @@ bool ConditionParser::ParseVoidParam(const std::string& a_str, VOID_PARAM& a_par
 			a_param.i = static_cast<std::int32_t>(RE::MagicSystem::WardState::kNone);
 			break;
 		default:
-			a_param.i = -1;
-			break;
+			return false;
 		}
 	}
 	break;
@@ -1163,14 +1205,22 @@ bool ConditionParser::ParseVoidParam(const std::string& a_str, VOID_PARAM& a_par
 	return true;
 }
 
-void ConditionParser::BuildCondition(std::shared_ptr<RE::TESCondition>& a_condition, const std::vector<std::string>& a_conditionList)
+bool ConditionParser::BuildCondition(std::shared_ptr<RE::TESCondition>& a_condition, const std::vector<std::string>& a_conditionList)
 {
-	static const boost::regex condRegex{ R"((\w+)?\s*(\w+)\s+([\w.~]+)(?:\s+([\w.~]+))?\s*([=!<>]+)\s*(-?[\d.]+)\s*(AND|OR)?)" };
+	// parameters are optional and either a single word or FormID~Plugin.esp, the plugin name can contain spaces and special characters
+	static const boost::regex condRegex{ R"(\s*(\w+)\s+(\w+)(?:\s+([0-9A-Fa-fxX]+~.+?\.(?i:es[pml])|[\w.~-]+))?(?:\s+([0-9A-Fa-fxX]+~.+?\.(?i:es[pml])|[\w.~-]+))?\s*([=!<>]+)\s*(-?[\d.]+)\s*(AND|OR)?\s*)" };
+
+	auto result = std::make_shared<RE::TESCondition>();
 
 	for (auto& condition : a_conditionList) {
+		const auto invalid = [&](std::string_view a_reason) {
+			REX::ERROR("Invalid condition \"{}\": {}", condition, a_reason);
+			return false;
+			};
+
 		boost::cmatch match;
 		if (!boost::regex_match(condition.c_str(), match, condRegex)) {
-			continue;
+			return invalid("wrong format"sv);
 		}
 
 		auto& subject = match[1];
@@ -1204,6 +1254,9 @@ void ConditionParser::BuildCondition(std::shared_ptr<RE::TESCondition>& a_condit
 				condData.runOnRef = ref->CreateRefHandle();
 				condData.object = RE::CONDITIONITEMOBJECT::kRef;
 			}
+			else {
+				return invalid("the subject is neither Self, Target, CombatTarget, PlayerRef nor a known reference"sv);
+			}
 		}
 		// funcID
 		const auto ID = GetFuncID(functionID.str());
@@ -1211,17 +1264,20 @@ void ConditionParser::BuildCondition(std::shared_ptr<RE::TESCondition>& a_condit
 			condData.functionData.function = static_cast<FUNC_ID>(ID);
 		}
 		else {
-			continue;
+			return invalid("unknown condition function"sv);
 		}
 		auto [param1Type, param2Type] = GetFuncType(*condData.functionData.function);
 		// param1
+		if (param1Type && !param1.matched && !IsParam1Optional(*condData.functionData.function)) {
+			return invalid("the first parameter is missing"sv);
+		}
 		if (param1Type && param1.matched) {
 			VOID_PARAM param{};
 			if (ParseVoidParam(param1.str(), param, *param1Type)) {
 				condData.functionData.params[0] = std::bit_cast<void*>(param);
 			}
 			else {
-				continue;
+				return invalid("the first parameter is invalid or its type is not supported"sv);
 			}
 		}
 		// param2
@@ -1231,11 +1287,11 @@ void ConditionParser::BuildCondition(std::shared_ptr<RE::TESCondition>& a_condit
 				condData.functionData.params[1] = std::bit_cast<void*>(param);
 			}
 			else {
-				continue;
+				return invalid("the second parameter is invalid or its type is not supported"sv);
 			}
 		}
 		//opcodes
-		switch (string::const_hash(opCode.str())) {
+		switch (REX::STR::CONST_HASH(opCode.str())) {
 		case "=="_h:
 			condData.flags.opCode = OP_CODE::kEqualTo;
 			break;
@@ -1255,24 +1311,22 @@ void ConditionParser::BuildCondition(std::shared_ptr<RE::TESCondition>& a_condit
 			condData.flags.opCode = OP_CODE::kLessThanOrEqualTo;
 			break;
 		default:
-			continue;
+			return invalid("unknown operator"sv);
 		}
 		// value
-		condData.comparisonValue.f = string::to_num<float>(value.str());
-		// andOr
-		condData.flags.isOR = string::iequals(andOR.str(), "OR"sv);
-
-		if (!a_condition) {
-			a_condition = std::make_shared<RE::TESCondition>();
+		if (!TryToNum(value.str(), condData.comparisonValue.f)) {
+			return invalid("the comparison value is not a number"sv);
 		}
+		// andOr
+		condData.flags.isOR = REX::STR::IEQUALS(andOR.str(), "OR"sv);
 
 		auto newNode = new RE::TESConditionItem;
 		newNode->data = condData;
 		newNode->next = nullptr;
 
-		auto* current = a_condition->head;
-		if (a_condition->head == nullptr) {
-			a_condition->head = newNode;
+		auto* current = result->head;
+		if (result->head == nullptr) {
+			result->head = newNode;
 		}
 		else {
 			while (current->next != nullptr) {
@@ -1281,4 +1335,7 @@ void ConditionParser::BuildCondition(std::shared_ptr<RE::TESCondition>& a_condit
 			current->next = newNode;
 		}
 	}
+
+	a_condition = std::move(result);
+	return true;
 }

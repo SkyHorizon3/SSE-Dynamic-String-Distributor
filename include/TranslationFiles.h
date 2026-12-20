@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
-#include <functional>
+#include <cstring>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -52,10 +52,12 @@ namespace TranslationFiles
 			append(folder / "Languages" / language);
 		append(folder);
 
-		const auto filename = [](std::string_view path) {
-			return path.substr(path.find_last_of("/\\") + 1);
+		const auto filename = [](const std::string& path) {
+			return path.c_str() + (path.find_last_of("/\\") + 1);
 		};
-		std::ranges::stable_sort(files, std::greater<>{}, filename);
+		std::ranges::stable_sort(files, [&](const auto& a, const auto& b) {
+			return _stricmp(filename(a), filename(b)) > 0;
+		});
 		return files;
 	}
 }

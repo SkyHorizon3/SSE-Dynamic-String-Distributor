@@ -1,8 +1,8 @@
 {
   "version": 3,
   "cmakeMinimumRequired": {
-    "major": 3,
-    "minor": 21,
+    "major": 4,
+    "minor": 2,
     "patch": 0
   },
   "configurePresets": [
@@ -24,7 +24,7 @@
           "value": "${sourceDir}/cmake/ports/"
         },
         "VCPKG_TARGET_TRIPLET": "x64-windows-static-md",
-        "VCPKG_FEATURE_FLAGS": "-binarycaching"
+        "VCPKG_MANIFEST_NO_DEFAULT_FEATURES": "ON"
       }
     },
     {
@@ -56,10 +56,7 @@
     {
       "name": "AE",
       "cacheVariables": {
-        "BUILD_SKYRIM": true,
-        "ENABLE_SKYRIM_AE": "ON",
-        "ENABLE_SKYRIM_SE": "OFF",
-        "ENABLE_SKYRIM_VR": "OFF"
+        "VCPKG_MANIFEST_FEATURES": "ae"
       },
       "inherits": [
         "common",
@@ -71,10 +68,7 @@
     {
       "name": "SE",
       "cacheVariables": {
-        "BUILD_SKYRIM": true,
-        "ENABLE_SKYRIM_AE": "OFF",
-        "ENABLE_SKYRIM_SE": "ON",
-        "ENABLE_SKYRIM_VR": "OFF"
+        "VCPKG_MANIFEST_FEATURES": "se"
       },
       "inherits": [
         "common",
@@ -86,10 +80,7 @@
     {
       "name": "VR",
       "cacheVariables": {
-        "BUILD_SKYRIM": true,
-        "ENABLE_SKYRIM_AE": "OFF",
-        "ENABLE_SKYRIM_SE": "OFF",
-        "ENABLE_SKYRIM_VR": "ON"
+        "VCPKG_MANIFEST_FEATURES": "vr"
       },
       "inherits": [
         "common",
@@ -101,10 +92,7 @@
     {
       "name": "ALL",
       "cacheVariables": {
-        "BUILD_SKYRIM": true,
-        "ENABLE_SKYRIM_AE": "ON",
-        "ENABLE_SKYRIM_SE": "ON",
-        "ENABLE_SKYRIM_VR": "ON"
+        "VCPKG_MANIFEST_FEATURES": "se;ae;vr"
       },
       "inherits": [
         "common",
@@ -116,10 +104,7 @@
     {
       "name": "PRE-AE",
       "cacheVariables": {
-        "BUILD_SKYRIM": true,
-        "ENABLE_SKYRIM_AE": "OFF",
-        "ENABLE_SKYRIM_SE": "ON",
-        "ENABLE_SKYRIM_VR": "ON"
+        "VCPKG_MANIFEST_FEATURES": "se;vr"
       },
       "inherits": [
         "common",
@@ -131,10 +116,7 @@
     {
       "name": "FLATRIM",
       "cacheVariables": {
-        "BUILD_SKYRIM": true,
-        "ENABLE_SKYRIM_AE": "ON",
-        "ENABLE_SKYRIM_SE": "ON",
-        "ENABLE_SKYRIM_VR": "OFF"
+        "VCPKG_MANIFEST_FEATURES": "se;ae"
       },
       "inherits": [
         "common",

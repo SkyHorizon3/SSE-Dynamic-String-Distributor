@@ -31,8 +31,7 @@ namespace Utils
 		if (!file)
 			return {};
 
-		std::string_view filename = file ? file->GetFilename() : "";
-		return string::tolower(filename);
+		return REX::STR::TO_LOWER(file->GetFilename());
 	}
 
 	RE::FormID getTrimmedFormID(const RE::TESForm* const form)
@@ -64,16 +63,41 @@ namespace Utils
 		return (raw & 0xFFFFFF) | file->compileIndex << 24;
 	}
 
-	RE::TESForm* getBaseObject(RE::TESObjectREFR* ref)
+	RE::FormID convertToFormID(std::string_view input)
+	{
+		constexpr auto whitespace = " \t\r\n"sv;
+		const auto first = input.find_first_not_of(whitespace);
+		if (first == std::string_view::npos)
+			return 0;
+		input = input.substr(first, input.find_last_not_of(whitespace) - first + 1);
+
+		if (input.starts_with("0x"sv) || input.starts_with("0X"sv))
+		{
+			input.remove_prefix(2);
+		}
+		else if (input.length() == 8) // remove file index
+		{
+			const bool isLight = REX::STR::IEQUALS(input.substr(0, 2), "FE"sv);
+			input.remove_prefix(isLight ? 5 : 2);
+		}
+
+		RE::FormID formID = 0;
+		const auto end = input.data() + input.size();
+		const auto [ptr, ec] = std::from_chars(input.data(), end, formID, 16);
+		return ec == std::errc{} && ptr == end ? formID : 0;
+	}
+
+	RE::FormID getSourceFormID(RE::TESObjectREFR* ref)
 	{
 		if (!ref)
-			return nullptr;
+			return 0;
 
 		switch (ref->GetFormType())
 		{
 		case RE::FormType::Reference: // REFR
 		{
-			return ref->GetBaseObject();
+			const auto base = ref->GetBaseObject();
+			return base ? base->formID : 0;
 		}
 		case RE::FormType::ActorCharacter: // ACHR
 		{
@@ -85,7 +109,7 @@ namespace Utils
 			}
 			break;*/
 		default:
-			return nullptr;
+			return 0;
 		}
 
 	}

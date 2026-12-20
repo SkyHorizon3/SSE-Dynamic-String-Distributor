@@ -21,13 +21,13 @@ auto fields(const auto& row)
 int main(int argc, char** argv)
 {
 	using namespace TranslationSets;
-	assert(localID("FE0176CD", true) == 0x6CD);
-	assert(localID("050176CD", true) == 0x176CD);
-	assert(!fits(localID("0x176CD", true), true));
-	assert(!fits(localID("FE0176CD", false), true));
+	assert(localID("FE0176CD") == 0xFE0176CD);
+	assert(localID("050176CD") == 0x050176CD);
+	assert(!fits(localID("0x176CD"), true));
+	assert(!fits(localID("FE0176CD"), true));
 	assert(fits(0xFFF, true) && !fits(0x1000, true));
 	assert(fits(0xFFFFFF, false) && !fits(0x1000000, false));
-	assert(!localID("0x", true) && !localID("FFFg", false) && !localID("100000000", false));
+	assert(!localID("0x") && !localID("FFFg") && !localID("100000000"));
 	std::string input = R"([
 		{"form_id":"0xABC|A.esp","type":"BOOK FULL","string":"legacy"},
 		{"plugin":"A.esp","plugin_type":"full","translations":[
@@ -36,7 +36,7 @@ int main(int argc, char** argv)
 			{"form_id":"0x801","type":"BOOK FULL","string":"light","index":1,"conditions":["x"]},
 			{"form_id":"0x12801","type":"BOOK FULL","string":"collision"},
 			{"form_id":"801|B.esp","type":"BOOK FULL","string":"escape"},
-			{"form_id":"FFF","type":"BOOK FULL","string":"last"}]},
+			{"form_id":"FFF","type":"VMAD","string":"last","vmad":{"script":"Example","property":"Name"}}]},
 		{"plugin":"A.esp","translations":[{"form_id":"801","type":"BOOK FULL","string":"untyped"}]},
 		{"plugin":"A.esp","plugin_type":42,"translations":[]},
 		{"plugin":"A.esp","plugin_type":"light","translations":{}},
@@ -54,6 +54,8 @@ int main(int argc, char** argv)
 			return std::nullopt;
 		}, [&](const ParseData& item) {
 			result += item.string;
+			if (item.type == "VMAD")
+				assert(item.vmad.str == R"({"script":"Example","property":"Name"})");
 			if (item.string == "light")
 				assert(item.form_id == "0x801|A.esp" && item.index == 1 && item.conditions->at(0) == "x");
 		}, [&](std::string_view) { ++errors; });
