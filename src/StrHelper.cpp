@@ -17,8 +17,9 @@ namespace StrHelper
 		if (!str)
 			return;
 
-		const bool isEmpty = str[0] == '\0';
-		RE::setBSFixedString(to, isEmpty ? EMPTY : str);
+		const auto desired = str[0] == '\0' ? EMPTY : str;
+		if (std::string_view(to.c_str()) != desired)
+			RE::setBSFixedString(to, desired);
 
 		if (update)
 		{
