@@ -7,7 +7,8 @@ namespace StrHelper
 	{
 		if (const auto pl = RE::PlayerCharacter::GetSingleton())
 		{
-			pl->UpdateCrosshairs();
+			// the game updates the crosshair text once in the next player update, no matter how often we set this
+			pl->GetPlayerFlags().shouldUpdateCrosshair = true;
 		}
 	}
 

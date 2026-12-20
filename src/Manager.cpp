@@ -452,23 +452,28 @@ void Manager::reloadConstTranslation(RE::TESForm* form, RE::TESObjectREFR* ref)
 	}
 }
 
-void Manager::updateConditions(RE::TESObjectREFR* ref)
+bool Manager::supportsConditions(const RE::TESObjectREFR* ref)
 {
-	auto base = Utils::getBaseObject(ref);
+	const auto base = ref ? ref->GetBaseObject() : nullptr;
 	if (!base)
-		return;
+		return false;
 
 	switch (base->GetFormType())
 	{
 	case RE::FormType::Activator:
 	case RE::FormType::Flora:
 	case RE::FormType::NPC:
+		return true;
+	default:
+		return false;
+	}
+}
+
+void Manager::updateConditions(RE::TESObjectREFR* ref)
+{
+	if (const auto base = Utils::getBaseObject(ref))
 	{
 		reloadConstTranslation(base, ref);
-	}
-	break;
-	default:
-		break;
 	}
 }
 

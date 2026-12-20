@@ -264,13 +264,24 @@ namespace Hook
 			if (!tes)
 				return;
 
-			const auto callback = [mgr](RE::TESObjectREFR* ref) -> RE::BSContainer::ForEachResult
+			static std::vector<RE::NiPointer<RE::TESObjectREFR>> refs;
+			const auto callback = [](RE::TESObjectREFR* ref) -> RE::BSContainer::ForEachResult
 				{
-					mgr->updateConditions(ref);
+					if (Manager::supportsConditions(ref))
+					{
+						refs.emplace_back(ref);
+					}
 					return RE::BSContainer::ForEachResult::kContinue;
 				};
 
 			tes->ForEachReference(callback);
+
+			for (const auto& ref : refs)
+			{
+				mgr->updateConditions(ref.get());
+			}
+
+			refs.clear();
 		}
 		static inline REL::Relocation<decltype(thunk)> func;
 
