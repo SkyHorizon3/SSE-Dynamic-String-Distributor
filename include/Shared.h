@@ -39,38 +39,22 @@ struct ParseData
 	glz::raw_json_view vmad{};
 };
 
-struct ConditionData
+struct TranslationData
 {
-	std::tuple<const char*, bool> decideText(RE::TESObjectREFR* ref, const char* currentText, const char* replacerText);
+	explicit TranslationData(ParseData&& entry, std::shared_ptr<RE::TESCondition> conditions);
+	std::tuple<const char*, bool> decideText(RE::TESObjectREFR* ref, std::string_view currentText);
 
+	std::string replacerText;
 	std::string originalText;
 	std::shared_ptr<RE::TESCondition> conditions;
 	bool lastConditionState{ false };
 };
 
-struct ConstData
+struct ConstData : TranslationData
 {
 	explicit ConstData(const TranslationType type, ParseData&& entry, std::shared_ptr<RE::TESCondition> conditions);
-	inline std::tuple<const char*, bool> decideText(RE::TESObjectREFR* ref, std::string_view origStr, std::string_view replaceStr)
-	{
-		return data.decideText(ref, origStr.data(), replaceStr.data());
-	}
 
 	TranslationType translationType;
-	std::string replacerText;
 	std::optional<std::uint32_t> index;
-	std::optional<std::string> editor_id;
-	ConditionData data;
-};
-
-struct RuntimeData
-{
-	explicit RuntimeData(ParseData&& entry, std::shared_ptr<RE::TESCondition> conditions);
-	inline std::tuple<const char*, bool> decideText(RE::TESObjectREFR* ref, std::string_view origStr, std::string_view replaceStr)
-	{
-		return data.decideText(ref, origStr.data(), replaceStr.data());
-	}
-
-	std::string replacerText;
-	ConditionData data;
+	std::optional<std::string> editor_id; // only set for GMST DATA
 };

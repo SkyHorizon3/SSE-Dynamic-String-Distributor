@@ -145,10 +145,15 @@ bool isIndexRequired(TranslationType type)
 	}
 }
 
-std::tuple<const char*, bool> ConditionData::decideText(RE::TESObjectREFR* ref, const char* currentText, const char* replacerText)
+TranslationData::TranslationData(ParseData&& entry, std::shared_ptr<RE::TESCondition> conditions) :
+	replacerText(std::move(entry.string)), conditions(std::move(conditions))
+{
+}
+
+std::tuple<const char*, bool> TranslationData::decideText(RE::TESObjectREFR* ref, std::string_view currentText)
 {
 	if (!conditions)
-		return { replacerText, false };
+		return { replacerText.c_str(), false };
 
 	const bool conditionTrue = ref && conditions->IsTrue(ref, ref);
 	if (conditionTrue)
@@ -161,7 +166,7 @@ std::tuple<const char*, bool> ConditionData::decideText(RE::TESObjectREFR* ref, 
 		}
 
 		lastConditionState = true;
-		return { replacerText, updateInterface };
+		return { replacerText.c_str(), updateInterface };
 	}
 
 	if (lastConditionState)
@@ -177,48 +182,11 @@ std::tuple<const char*, bool> ConditionData::decideText(RE::TESObjectREFR* ref, 
 	return { nullptr, false };
 }
 
-ConstData::ConstData(const TranslationType type, ParseData&& entry, std::shared_ptr<RE::TESCondition> conditions) : translationType(type)
+ConstData::ConstData(const TranslationType type, ParseData&& entry, std::shared_ptr<RE::TESCondition> conditions) :
+	TranslationData(std::move(entry), std::move(conditions)), translationType(type), index(entry.index)
 {
-	switch (type)
+	if (type == TranslationType::kGameSetting)
 	{
-	case TranslationType::kGameSetting: // add to const translation (editorID is needed)
-	{
-		replacerText = std::move(entry.string);
 		editor_id = std::move(entry.editor_id);
 	}
-	break;
-	case TranslationType::kFullName:
-	case TranslationType::kLoadScreenDescription:
-	case TranslationType::kMagicDescription:
-	case TranslationType::kShortName:
-	case TranslationType::kRegion:
-	case TranslationType::kWordOfPower:
-	case TranslationType::kActivationText:
-	case TranslationType::kReference: // add to const translation (no index)
-	{
-		replacerText = std::move(entry.string);
-	}
-	break;
-	case TranslationType::kButtonText1:
-	case TranslationType::kButtonText2:
-	case TranslationType::kQuestObjective:
-	case TranslationType::kPerkVerb: // add to const translation (index)
-	{
-		replacerText = std::move(entry.string);
-		index = entry.index;
-	}
-	break;
-	default:
-	{
-		translationType = TranslationType::kUnknown;
-	}
-	break;
-	}
-
-	data.conditions = std::move(conditions);
-}
-
-RuntimeData::RuntimeData(ParseData&& entry, std::shared_ptr<RE::TESCondition> conditions) : replacerText(std::move(entry.string))
-{
-	data.conditions = std::move(conditions);
 }

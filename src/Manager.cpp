@@ -220,48 +220,36 @@ bool Manager::constTranslationContains(const RE::FormID formID, const Translatio
 
 const char* Manager::getTranslation(const RE::FormID formID, const std::uint32_t index, const TranslationType type, RE::TESObjectREFR* ref, std::string_view originalText)
 {
+	const auto find = [](auto& map, const auto& key) -> TranslationData*
+		{
+			const auto it = map.find(key);
+			return it != map.end() ? &it->second : nullptr;
+		};
+
+	TranslationData* entry = nullptr;
 	switch (type)
 	{
 	case TranslationType::kRuntime1:
-	{
-		const auto it = m_runtimeMap1.find(formID);
-		if (it != m_runtimeMap1.end())
-		{
-			auto& runtime = it->second;
-			auto [str, update] = runtime.decideText(ref, originalText, runtime.replacerText);
-			return str;
-		}
-	}
-	break;
+		entry = find(m_runtimeMap1, formID);
+		break;
 	case TranslationType::kRuntimeLegacy:
-	{
-		const auto itL = m_legacyMap.find(originalText);
-		if (itL != m_legacyMap.end())
-		{
-			auto& runtime = itL->second;
-			auto [str, update] = runtime.decideText(ref, originalText, runtime.replacerText);
-			return str;
-		}
-	}
-	[[fallthrough]];
+		entry = find(m_legacyMap, originalText);
+		if (entry) // always has priority, even if the condition is false
+			break;
+		[[fallthrough]];
 	case TranslationType::kRuntime2:
 	case TranslationType::kRuntimeIndex:
-	{
-		const auto combined = Utils::packU32(index, formID);
-		const auto it = m_runtimeMap2.find(combined);
-		if (it != m_runtimeMap2.end())
-		{
-			auto& runtime = it->second;
-			auto [str, update] = runtime.decideText(ref, originalText, runtime.replacerText);
-			return str;
-		}
-	}
-	break;
+		entry = find(m_runtimeMap2, Utils::packU32(index, formID));
+		break;
 	default:
 		break;
 	}
 
-	return nullptr;
+	if (!entry)
+		return nullptr;
+
+	const auto [str, update] = entry->decideText(ref, originalText);
+	return str;
 }
 
 void Manager::parseTranslationFiles()
@@ -314,51 +302,39 @@ void Manager::setConstString(RE::TESForm* form, ConstData& entry, RE::TESObjectR
 	{
 	case TranslationType::kFullName: // ref
 	{
-		const auto OrigString = form->As<RE::TESFullName>();
+		const auto OrigString = StrHelper::castOrReport<RE::TESFullName>(form);
 		if (!OrigString)
-		{
-			StrHelper::report(form);
 			return;
-		}
 
-		auto [str, update] = entry.decideText(ref, OrigString->GetFullName(), entry.replacerText);
+		auto [str, update] = entry.decideText(ref, OrigString->GetFullName());
 		StrHelper::fixedStringChange(OrigString->fullName, str, update);
 	}
 	break;
 	case TranslationType::kLoadScreenDescription: // player
 	{
-		auto loadScreen = form->As<RE::TESLoadScreen>();
+		auto loadScreen = StrHelper::castOrReport<RE::TESLoadScreen>(form);
 		if (!loadScreen)
-		{
-			StrHelper::report(form);
 			return;
-		}
 
 		StrHelper::fixedStringChange(loadScreen->loadingText, entry.replacerText.c_str(), false);
 	}
 	break;
 	case TranslationType::kMagicDescription: // ref? Not sure
 	{
-		auto effect = form->As<RE::EffectSetting>();
+		auto effect = StrHelper::castOrReport<RE::EffectSetting>(form);
 		if (!effect)
-		{
-			StrHelper::report(form);
 			return;
-		}
 
 		StrHelper::fixedStringChange(effect->magicItemDescription, entry.replacerText.c_str(), false);
 	}
 	break;
 	case TranslationType::kShortName:
 	{
-		auto npc = form->As<RE::TESNPC>();
+		auto npc = StrHelper::castOrReport<RE::TESNPC>(form);
 		if (!npc)
-		{
-			StrHelper::report(form);
 			return;
-		}
 
-		auto [str, update] = entry.decideText(ref, npc->shortName, entry.replacerText);
+		auto [str, update] = entry.decideText(ref, npc->shortName);
 		StrHelper::fixedStringChange(npc->shortName, str, update);
 	}
 	break;
@@ -369,12 +345,9 @@ void Manager::setConstString(RE::TESForm* form, ConstData& entry, RE::TESObjectR
 	break;
 	case TranslationType::kWordOfPower: // player???
 	{
-		auto word = form->As<RE::TESWordOfPower>();
+		auto word = StrHelper::castOrReport<RE::TESWordOfPower>(form);
 		if (!word)
-		{
-			StrHelper::report(form);
 			return;
-		}
 
 		StrHelper::fixedStringChange(word->translation, entry.replacerText.c_str(), false);
 	}

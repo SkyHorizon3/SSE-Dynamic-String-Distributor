@@ -3,6 +3,14 @@
 
 namespace StrHelper
 {
+	static void updateCrosshairs()
+	{
+		if (const auto pl = RE::PlayerCharacter::GetSingleton())
+		{
+			pl->UpdateCrosshairs();
+		}
+	}
+
 	void fixedStringChange(RE::BSFixedString& to, const char* str, bool update)
 	{
 		if (!str)
@@ -13,10 +21,7 @@ namespace StrHelper
 
 		if (update)
 		{
-			if (const auto pl = RE::PlayerCharacter::GetSingleton())
-			{
-				pl->UpdateCrosshairs();
-			}
+			updateCrosshairs();
 		}
 	}
 
@@ -55,12 +60,9 @@ namespace StrHelper
 	{
 		const auto index = *entry.index;
 		const auto& newString = entry.replacerText;
-		const auto message = form->As<RE::BGSMessage>();
+		const auto message = castOrReport<RE::BGSMessage>(form);
 		if (!message)
-		{
-			report(form);
 			return;
-		}
 
 		std::uint32_t pos = 0;
 		for (const auto& button : message->menuButtons)
@@ -78,12 +80,9 @@ namespace StrHelper
 	{
 		const auto index = *entry.index;
 		const auto& newString = entry.replacerText;
-		const auto perk = form->As<RE::BGSPerk>();
+		const auto perk = castOrReport<RE::BGSPerk>(form);
 		if (!perk)
-		{
-			report(form);
 			return;
-		}
 
 		for (const auto& perkEntry : perk->perkEntries)
 		{
@@ -91,15 +90,12 @@ namespace StrHelper
 				continue;
 
 			const auto* entryPoint = static_cast<RE::BGSEntryPointPerkEntry*>(perkEntry);
-			if (!entryPoint)
-				continue;
-
 			const auto data = entryPoint->functionData;
 			if (!data || data->GetType() != RE::BGSEntryPointFunctionData::ENTRY_POINT_FUNCTION_DATA::kActivateChoice)
 				continue;
 
 			const auto func = static_cast<RE::BGSEntryPointFunctionDataActivateChoice*>(data);
-			if (func && func->GetID() == index)
+			if (func->GetID() == index)
 			{
 				fixedStringChange(func->label, newString.c_str(), false);
 			}
@@ -123,9 +119,6 @@ namespace StrHelper
 				continue;
 
 			auto* mapData = static_cast<RE::TESRegionDataMap*>(region);
-			if (!mapData)
-				continue;
-
 			fixedStringChange(mapData->mapName, entry.replacerText.c_str(), false);
 		}
 	}
@@ -134,12 +127,9 @@ namespace StrHelper
 	{
 		const auto index = *entry.index;
 		const auto& newString = entry.replacerText;
-		const auto perk = form->As<RE::BGSPerk>();
+		const auto perk = castOrReport<RE::BGSPerk>(form);
 		if (!perk)
-		{
-			report(form);
 			return;
-		}
 
 		const std::uint32_t entryCount = perk->perkEntries.size();
 		std::uint32_t textFuncFound = 0;
@@ -154,9 +144,6 @@ namespace StrHelper
 				continue;
 
 			const auto* entryPoint = static_cast<RE::BGSEntryPointPerkEntry*>(perkEntry);
-			if (!entryPoint)
-				continue;
-
 			const auto data = entryPoint->functionData;
 			if (!data || data->GetType() != RE::BGSEntryPointFunctionData::ENTRY_POINT_FUNCTION_DATA::kText)
 				continue;
@@ -164,10 +151,7 @@ namespace StrHelper
 			if (textFuncFound == index)
 			{
 				const auto func = static_cast<RE::BGSEntryPointFunctionDataText*>(data);
-				if (func)
-				{
-					fixedStringChange(func->text, newString.c_str(), false);
-				}
+				fixedStringChange(func->text, newString.c_str(), false);
 			}
 
 			++textFuncFound;
@@ -178,12 +162,9 @@ namespace StrHelper
 	{
 		const auto index = *entry.index;
 		const auto& newString = entry.replacerText;
-		const auto quest = form->As<RE::TESQuest>();
+		const auto quest = castOrReport<RE::TESQuest>(form);
 		if (!quest)
-		{
-			report(form);
 			return;
-		}
 
 		for (const auto& objective : quest->objectives)
 		{
@@ -197,36 +178,39 @@ namespace StrHelper
 	void setActivateOverrideStrings(RE::TESForm* form, ConstData& entry, RE::TESObjectREFR* ref)
 	{
 		auto& overrideMap = RE::getActivateTextOverrideMap();
-		const auto& newString = entry.replacerText;
 
 		const auto it = overrideMap.find(form->formID);
-		if (it != overrideMap.end())
+		RE::BSFixedString text = it != overrideMap.end() ? it->second : RE::BSFixedString{};
+
+		const auto [str, update] = entry.decideText(ref, text);
+		if (!str)
+			return;
+
+		const auto& originalText = entry.originalText;
+		if (str == originalText.c_str() && originalText.empty())
 		{
-			auto [str, update] = entry.decideText(ref, it->second, newString);
-			fixedStringChange(it->second, str, update);
+			// remove ours to get the default verb back
+			overrideMap.erase(form->formID);
 		}
 		else
 		{
-			RE::BSFixedString temp;
-			auto [str, update] = entry.decideText(ref, temp, newString);
-			if (str)
-			{
-				fixedStringChange(temp, str, update);
-				overrideMap.emplace(form->formID, temp);
-			}
+			fixedStringChange(text, str, false);
+			overrideMap.insert_or_assign(form->formID, text);
+		}
+
+		if (update)
+		{
+			updateCrosshairs();
 		}
 	}
 
 	void setReferenceStrings(RE::TESForm* form, const ConstData& entry)
 	{
-		const auto ref = form->As<RE::TESObjectREFR>();
+		const auto ref = castOrReport<RE::TESObjectREFR>(form);
 		if (!ref)
-		{
-			report(form);
 			return;
-		}
 
-		const auto marker = ref ? ref->extraList.GetByType<RE::ExtraMapMarker>() : nullptr;
+		const auto marker = ref->extraList.GetByType<RE::ExtraMapMarker>();
 		const auto data = marker ? marker->mapData : nullptr;
 		if (data)
 		{

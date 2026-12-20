@@ -30,9 +30,9 @@ private:
 
 	StringMap<std::pair<RE::TESFile*, std::uint32_t>> m_loadOrder;
 	MultiMap<RE::FormID, ConstData> m_constTranslation;
-	FlatMap<RE::FormID, RuntimeData> m_runtimeMap1;
-	FlatMap<std::uint64_t, RuntimeData> m_runtimeMap2;
-	StringMap<RuntimeData> m_legacyMap;
+	FlatMap<RE::FormID, TranslationData> m_runtimeMap1;
+	FlatMap<std::uint64_t, TranslationData> m_runtimeMap2;
+	StringMap<TranslationData> m_legacyMap;
 
 	// INI
 	bool m_debugLog{ false };
