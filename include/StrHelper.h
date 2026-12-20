@@ -5,7 +5,7 @@ namespace StrHelper
 {
 	inline static constexpr const char* EMPTY = " ";
 
-	void fixedStringChange(RE::BSFixedString& to, const char* str, bool update);
+	void fixedStringChange(RE::BSFixedString& to, const char* str, bool update, bool* pendingCrosshair = nullptr);
 	void report(const RE::TESForm* const form);
 
 	template <class T>
@@ -25,6 +25,6 @@ namespace StrHelper
 	void setRegionDataStrings(RE::TESForm* form, const ConstData& entry);
 	void setEntryPointStrings(RE::TESForm* form, const ConstData& entry);
 	void setQuestObjectiveStrings(RE::TESForm* form, const ConstData& entry);
-	void setActivateOverrideStrings(RE::TESForm* form, ConstData& entry, RE::TESObjectREFR* ref);
+	void setActivateOverrideStrings(RE::TESForm* form, ConstData& entry, RE::TESObjectREFR* ref, bool* pendingCrosshair = nullptr);
 	void setReferenceStrings(RE::TESForm* form, const ConstData& entry);
 }

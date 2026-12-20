@@ -279,11 +279,17 @@ namespace Hook
 
 			tes->ForEachReference(callback);
 
+			bool pendingCrosshair = false;
 			for (const auto& ref : refs)
 			{
-				mgr->updateConditions(ref.get());
+				mgr->updateConditions(ref.get(), &pendingCrosshair);
 			}
 
+			if (pendingCrosshair)
+			{
+				if (auto player = RE::PlayerCharacter::GetSingleton())
+					player->GetPlayerFlags().shouldUpdateCrosshair = true;
+			}
 			refs.clear();
 		}
 		static inline REL::Relocation<decltype(thunk)> func;

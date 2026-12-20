@@ -296,7 +296,7 @@ void Manager::parseTranslationFiles()
 	REX::DEBUG("{} done! Time taken: {}", __FUNCTION__, timer.GetDurationString_ms());
 }
 
-void Manager::setConstString(RE::TESForm* form, ConstData& entry, RE::TESObjectREFR* ref)
+void Manager::setConstString(RE::TESForm* form, ConstData& entry, RE::TESObjectREFR* ref, bool* pendingCrosshair)
 {
 	switch (entry.translationType)
 	{
@@ -311,7 +311,7 @@ void Manager::setConstString(RE::TESForm* form, ConstData& entry, RE::TESObjectR
 		{
 			REX::DEBUG("Changing name of {:08X} from \"{}\" to \"{}\" - Source: {:08X}", ref->formID, OrigString->GetFullName(), str, Utils::getSourceFormID(ref));
 		}
-		StrHelper::fixedStringChange(OrigString->fullName, str, update);
+		StrHelper::fixedStringChange(OrigString->fullName, str, update, pendingCrosshair);
 	}
 	break;
 	case TranslationType::kLoadScreenDescription: // player
@@ -339,7 +339,7 @@ void Manager::setConstString(RE::TESForm* form, ConstData& entry, RE::TESObjectR
 			return;
 
 		auto [str, update] = entry.decideText(ref, npc->shortName);
-		StrHelper::fixedStringChange(npc->shortName, str, update);
+		StrHelper::fixedStringChange(npc->shortName, str, update, pendingCrosshair);
 	}
 	break;
 	case TranslationType::kRegion: // player?
@@ -378,7 +378,7 @@ void Manager::setConstString(RE::TESForm* form, ConstData& entry, RE::TESObjectR
 	break;
 	case TranslationType::kActivationText:
 	{
-		StrHelper::setActivateOverrideStrings(form, entry, ref);
+		StrHelper::setActivateOverrideStrings(form, entry, ref, pendingCrosshair);
 	}
 	break;
 	case TranslationType::kReference: // ref
@@ -425,7 +425,7 @@ void Manager::runConstTranslation()
 	REX::DEBUG("{} done! Time taken: {}", __FUNCTION__, timer.GetDurationString_ms());
 }
 
-void Manager::reloadConstTranslation(RE::TESForm* form, RE::TESObjectREFR* ref)
+void Manager::reloadConstTranslation(RE::TESForm* form, RE::TESObjectREFR* ref, bool* pendingCrosshair)
 {
 	// NPCs can inherit their name, then the entries belong to a different form than the one we need to change
 	const auto source = ref ? Utils::getSourceFormID(ref) : RE::getNPCNameSource(form->formID);
@@ -435,7 +435,7 @@ void Manager::reloadConstTranslation(RE::TESForm* form, RE::TESObjectREFR* ref)
 	const auto [begin, end] = m_constTranslation.equal_range(source);
 	for (auto it = begin; it != end; ++it)
 	{
-		setConstString(form, it->second, ref);
+		setConstString(form, it->second, ref, pendingCrosshair);
 	}
 }
 
@@ -456,11 +456,11 @@ bool Manager::supportsConditions(const RE::TESObjectREFR* ref)
 	}
 }
 
-void Manager::updateConditions(RE::TESObjectREFR* ref)
+void Manager::updateConditions(RE::TESObjectREFR* ref, bool* pendingCrosshair)
 {
 	if (const auto base = ref->GetBaseObject())
 	{
-		reloadConstTranslation(base, ref);
+		reloadConstTranslation(base, ref, pendingCrosshair);
 	}
 }
 

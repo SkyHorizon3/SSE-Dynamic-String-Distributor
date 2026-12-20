@@ -11,11 +11,11 @@ public:
 
 	void parseTranslationFiles();
 	void runConstTranslation();
-	void reloadConstTranslation(RE::TESForm* form, RE::TESObjectREFR* ref);
+	void reloadConstTranslation(RE::TESForm* form, RE::TESObjectREFR* ref, bool* pendingCrosshair = nullptr);
 
 	const char* getTranslation(const RE::FormID formID, const std::uint32_t index, const TranslationType type, RE::TESObjectREFR* ref, std::string_view originalText);
 	static bool supportsConditions(const RE::TESObjectREFR* ref);
-	void updateConditions(RE::TESObjectREFR* ref);
+	void updateConditions(RE::TESObjectREFR* ref, bool* pendingCrosshair = nullptr);
 
 private:
 	inline static constexpr const char* DSD_PATH = "Data/SKSE/Plugins/DynamicStringDistributor";
@@ -26,7 +26,7 @@ private:
 	std::tuple<RE::FormID, RE::TESFile*> extractFormIDAndPlugin(const std::string& formIDEntry, const std::string& file);
 	void processEntry(ParseData& entry, const std::string& file);
 	bool constTranslationContains(const RE::FormID formID, const TranslationType type, const std::optional<std::uint32_t> index) const;
-	void setConstString(RE::TESForm* form, ConstData& entry, RE::TESObjectREFR* ref);
+	void setConstString(RE::TESForm* form, ConstData& entry, RE::TESObjectREFR* ref, bool* pendingCrosshair = nullptr);
 	bool isPlayer(const RE::FormID formID) const;
 
 	StringMap<std::pair<RE::TESFile*, std::uint32_t>> m_loadOrder;
