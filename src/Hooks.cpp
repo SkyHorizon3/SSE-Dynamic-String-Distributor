@@ -72,14 +72,9 @@ namespace Hook
 				return result;
 
 			auto responseTopicInfo = topicInfo;
-			auto linkedResponseInfo = topicInfo->dataInfo;
-
-			if (linkedResponseInfo)
+			while (responseTopicInfo->dataInfo)
 			{
-				for (auto i = linkedResponseInfo; i; i = i->dataInfo)
-				{
-					responseTopicInfo = i;
-				}
+				responseTopicInfo = responseTopicInfo->dataInfo;
 			}
 
 			auto topicMgr = RE::MenuTopicManager::GetSingleton();

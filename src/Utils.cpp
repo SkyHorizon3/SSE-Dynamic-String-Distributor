@@ -31,8 +31,7 @@ namespace Utils
 		if (!file)
 			return {};
 
-		std::string_view filename = file ? file->GetFilename() : "";
-		return REX::STR::TO_LOWER(filename);
+		return REX::STR::TO_LOWER(file->GetFilename());
 	}
 
 	RE::FormID getTrimmedFormID(const RE::TESForm* const form)

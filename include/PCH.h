@@ -123,8 +123,9 @@ struct string_hash
 	std::size_t operator()(std::string_view str) const
 	{
 		std::size_t seed = 0;
-		for (auto it = str.begin(); it != str.end(); ++it) {
-			boost::hash_combine(seed, std::tolower(*it));
+		for (const unsigned char ch : str) {
+			// https://en.cppreference.com/cpp/string/byte/tolower
+			boost::hash_combine(seed, std::tolower(ch));
 		}
 		return seed;
 	}
