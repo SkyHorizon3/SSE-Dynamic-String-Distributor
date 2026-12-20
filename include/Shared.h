@@ -36,6 +36,7 @@ struct ParseData
 	std::optional<std::uint32_t> index;
 	std::optional<std::string> editor_id;
 	std::optional<std::vector<std::string>> conditions;
+	glz::raw_json_view vmad{};
 };
 
 struct ConditionData
