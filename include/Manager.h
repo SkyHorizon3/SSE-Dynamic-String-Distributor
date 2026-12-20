@@ -27,7 +27,7 @@ private:
 	void processEntry(ParseData& entry, const std::string& file);
 	bool constTranslationContains(const RE::FormID formID, const TranslationType type, const std::optional<std::uint32_t> index) const;
 	void setConstString(RE::TESForm* form, ConstData& entry, RE::TESObjectREFR* ref);
-	bool isPlayer(const RE::TESForm* const form) const;
+	bool isPlayer(const RE::FormID formID) const;
 
 	StringMap<std::pair<RE::TESFile*, std::uint32_t>> m_loadOrder;
 	MultiMap<RE::FormID, ConstData> m_constTranslation;

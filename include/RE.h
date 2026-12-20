@@ -12,8 +12,13 @@ namespace RE
 	// case sensitive BSFixedString change
 	void setBSFixedString(RE::BSFixedString& str, const char* data);
 
-	// gets the last base of the actor reference that has the BaseData flag. But this can still be a template that inherited the full name
-	RE::TESActorBase* getNPCNameBase(RE::TESObjectREFR* ref);
+	// remembers the template the NPC inherits its FULL and SHRT from
+	// must run before the game copies the template data, since it can replace the template of the NPC afterwards
+	void storeNPCNameTemplate(const RE::TESNPC* npc);
+
+	RE::FormID getNPCNameSource(RE::FormID formID);
+
+	RE::FormID getNPCNameBase(RE::TESObjectREFR* ref);
 
 	RE::OBJECT_TYPE stringToObjectType(std::string_view str);
 }

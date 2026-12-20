@@ -1,4 +1,5 @@
 #include "Shared.h"
+#include "StrHelper.h"
 
 TranslationType getTranslationType(std::string_view formType)
 {
@@ -155,30 +156,25 @@ std::tuple<const char*, bool> TranslationData::decideText(RE::TESObjectREFR* ref
 	if (!conditions)
 		return { replacerText.c_str(), false };
 
-	const bool conditionTrue = ref && conditions->IsTrue(ref, ref);
-	if (conditionTrue)
+	if (!ref)
+		return { nullptr, false };
+
+	const char* replacer = replacerText.empty() ? StrHelper::EMPTY : replacerText.c_str();
+	const bool isReplaced = currentText == replacer;
+
+	if (conditions->IsTrue(ref, ref))
 	{
-		bool updateInterface = false;
-		if (!lastConditionState)
+		if (!isReplaced)
 		{
 			originalText = currentText;
-			updateInterface = true;
 		}
-
-		lastConditionState = true;
-		return { replacerText.c_str(), updateInterface };
+		return { replacer, !isReplaced };
 	}
 
-	if (lastConditionState)
-	{
-		lastConditionState = false;
-		return { originalText.c_str() , true };
-	}
+	// multiple forms can use the same entry, so restore every one that still has our text
+	if (isReplaced && originalText)
+		return { originalText->c_str(), true };
 
-	if (!originalText.empty())
-	{
-		originalText.clear();
-	}
 	return { nullptr, false };
 }
 

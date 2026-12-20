@@ -87,16 +87,17 @@ namespace Utils
 		return ec == std::errc{} && ptr == end ? formID : 0;
 	}
 
-	RE::TESForm* getBaseObject(RE::TESObjectREFR* ref)
+	RE::FormID getSourceFormID(RE::TESObjectREFR* ref)
 	{
 		if (!ref)
-			return nullptr;
+			return 0;
 
 		switch (ref->GetFormType())
 		{
 		case RE::FormType::Reference: // REFR
 		{
-			return ref->GetBaseObject();
+			const auto base = ref->GetBaseObject();
+			return base ? base->formID : 0;
 		}
 		case RE::FormType::ActorCharacter: // ACHR
 		{
@@ -108,7 +109,7 @@ namespace Utils
 			}
 			break;*/
 		default:
-			return nullptr;
+			return 0;
 		}
 
 	}

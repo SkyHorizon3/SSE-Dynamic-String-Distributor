@@ -45,9 +45,8 @@ struct TranslationData
 	std::tuple<const char*, bool> decideText(RE::TESObjectREFR* ref, std::string_view currentText);
 
 	std::string replacerText;
-	std::string originalText;
+	std::optional<std::string> originalText;
 	std::shared_ptr<RE::TESCondition> conditions;
-	bool lastConditionState{ false };
 };
 
 struct ConstData : TranslationData

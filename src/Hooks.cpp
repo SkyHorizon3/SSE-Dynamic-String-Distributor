@@ -159,7 +159,7 @@ namespace Hook
 		static void thunk(RE::TESDataHandler* handler)
 		{
 			Manager::GetSingleton()->parseTranslationFiles();
-			func(handler); // first NPCFullNameCopyComponent calls run here
+			func(handler); // first NPCCopyFromTemplateForms calls run here
 		}
 		static inline REL::Relocation<decltype(thunk)> func;
 
@@ -175,26 +175,29 @@ namespace Hook
 		}
 	};
 
-	struct NPCFullNameCopyComponent
+	struct NPCCopyFromTemplateForms
 	{
-		static void thunk(RE::TESFullName* to, RE::BaseFormComponent* from)
+		// The game copies FULL and SHRT from the template here
+		// runs for every plugin NPC after loading and for the temporary NPCs of leveled references, only those have a pickedNPC
+		static void thunk(RE::TESActorBaseData* data, RE::TESNPC* pickedNPC)
 		{
-			auto fromForm = skyrim_cast<RE::TESNPC*>(from);
-			if (fromForm)
+			if (pickedNPC) // copies from plugin NPCs, we already changed those
 			{
-				// NPCs copy their FullName all the time
-				// also reload NPC_ SHRT here, gets copied afterwards
-				Manager::GetSingleton()->reloadConstTranslation(fromForm, nullptr);
+				func(data, pickedNPC);
+				return;
 			}
 
-			func(to, from); // call original just for compatibility reasons
+			const auto npc = static_cast<RE::TESNPC*>(data);
+			RE::storeNPCNameTemplate(npc);
+			func(data, pickedNPC);
+			Manager::GetSingleton()->reloadConstTranslation(npc, nullptr);
 		}
 		static inline REL::Relocation<decltype(thunk)> func;
 
 		static void Install()
 		{
-			REL::Relocation<std::uintptr_t> target{ REL::VariantID(14544, 14716, 0x1A69B0) };
-			stl::hook_function_prologue<NPCFullNameCopyComponent, 6>(target.address());
+			REL::Relocation<std::uintptr_t> vtbl{ RE::TESNPC::VTABLE[1] }; // TESActorBaseData
+			func = vtbl.write_vfunc(0x4, thunk);
 		}
 	};
 
@@ -308,7 +311,7 @@ namespace Hook
 	void InstallHooks()
 	{
 		DataHandlerInitAllForms::Install();
-		NPCFullNameCopyComponent::Install();
+		NPCCopyFromTemplateForms::Install();
 		GetDescription::Install();
 		GetLogEntryHook::Install();
 		GetResponseListHook::Install();

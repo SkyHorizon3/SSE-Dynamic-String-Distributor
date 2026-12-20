@@ -16,52 +16,53 @@ namespace RE
 		func(str, data);
 	}
 
-	RE::TESActorBase* getNPCNameBase(RE::TESObjectREFR* ref)
+	// NPC -> template it inherits its name from
+	static FlatMap<RE::FormID, RE::FormID> nameTemplates;
+
+	void storeNPCNameTemplate(const RE::TESNPC* npc)
+	{
+		const auto baseTemplate = npc->baseTemplateForm;
+		if (baseTemplate && baseTemplate->Is(RE::FormType::NPC) && npc->actorData.templateUseFlags.any(RE::ACTOR_BASE_DATA::TEMPLATE_USE_FLAG::kBaseData))
+		{
+			nameTemplates.insert_or_assign(npc->formID, baseTemplate->formID);
+		}
+	}
+
+	RE::FormID getNPCNameSource(RE::FormID formID)
+	{
+		while (true)
+		{
+			const auto it = nameTemplates.find(formID);
+			if (it == nameTemplates.end())
+				return formID;
+
+			formID = it->second;
+		}
+	}
+
+	RE::FormID getNPCNameBase(RE::TESObjectREFR* ref)
 	{
 		// 000E0D79 - stormcloak guard
 		// 00037079 - whiterun guard
 		// 0010DEBB - imperial guard
+		// 0010E2BF - whiterun guard, name comes from 000EA0A2
 
-		//REX::INFO("BEGIN - {:08X} - name: {}", ref->formID, ref->GetName());
-		auto base = ref->GetBaseObject();
+		const auto base = ref->GetBaseObject();
 		if (!base || base->IsNot(RE::FormType::NPC))
-			return nullptr;
+			return 0;
 
-		auto actor = base->As<RE::TESActorBase>();
-		if (!actor)
-			return nullptr;
+		if (!ref->IsLeveledCreature())
+			return getNPCNameSource(base->formID);
 
-		if (ref->IsLeveledCreature())
-		{
-			auto extraList = ref->extraList.GetByType<RE::ExtraLeveledCreature>();
-			actor = extraList ? extraList->originalBase : nullptr;
-			//REX::INFO("originalBase - {:08X} - name - {}", actor->formID, actor->GetFullName());
+		// the base is a temporary NPC, made out of the original base and the NPC picked from the leveled list
+		const auto leveled = ref->extraList.GetByType<RE::ExtraLeveledCreature>();
+		const auto original = leveled ? leveled->originalBase : nullptr;
+		if (!original)
+			return 0;
 
-			if (actor && actor->actorData.templateUseFlags.any(RE::ACTOR_BASE_DATA::TEMPLATE_USE_FLAG::kBaseData))
-			{
-				actor = extraList->templateBase;
-				//REX::INFO("templateBase - {:08X} - name - {}", actor->formID, actor->GetFullName());
-			}
-		}
-
-		if (!actor)
-			return nullptr;
-
-		while (actor->actorData.templateUseFlags.any(RE::ACTOR_BASE_DATA::TEMPLATE_USE_FLAG::kBaseData))
-		{
-			auto temp = actor->baseTemplateForm;
-			if (!temp || temp->IsNot(RE::FormType::NPC))
-				return nullptr;
-
-			actor = temp->As<RE::TESActorBase>();
-			if (!actor)
-				return nullptr;
-
-			//REX::INFO("template - {:08X} - name - {}", actor->formID, actor->GetFullName());
-		}
-
-		//REX::INFO("END - {:08X} - name: {}", ref->formID, ref->GetName());
-		return actor;
+		const bool usesPicked = original->actorData.templateUseFlags.any(RE::ACTOR_BASE_DATA::TEMPLATE_USE_FLAG::kBaseData);
+		const auto actor = usesPicked ? leveled->templateBase : original;
+		return actor ? getNPCNameSource(actor->formID) : 0;
 	}
 
 	RE::OBJECT_TYPE stringToObjectType(std::string_view str)

@@ -188,7 +188,7 @@ namespace StrHelper
 			return;
 
 		const auto& originalText = entry.originalText;
-		if (str == originalText.c_str() && originalText.empty())
+		if (originalText && originalText->empty() && str == originalText->c_str())
 		{
 			// remove ours to get the default verb back
 			overrideMap.erase(form->formID);

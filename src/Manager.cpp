@@ -307,6 +307,10 @@ void Manager::setConstString(RE::TESForm* form, ConstData& entry, RE::TESObjectR
 			return;
 
 		auto [str, update] = entry.decideText(ref, OrigString->GetFullName());
+		if (update)
+		{
+			REX::DEBUG("Changing name of {:08X} from \"{}\" to \"{}\" - Source: {:08X}", ref->formID, OrigString->GetFullName(), str, Utils::getSourceFormID(ref));
+		}
 		StrHelper::fixedStringChange(OrigString->fullName, str, update);
 	}
 	break;
@@ -409,7 +413,8 @@ void Manager::runConstTranslation()
 				REX::ERROR("Couldn't find formID {:08X}!", runtimeFormID);
 				continue;
 			}
-			if (isPlayer(form))
+			// skip NPCs that inherit their name, they already got the entries of the source
+			if (isPlayer(runtimeFormID) || RE::getNPCNameSource(runtimeFormID) != runtimeFormID)
 				continue;
 		}
 
@@ -422,33 +427,15 @@ void Manager::runConstTranslation()
 
 void Manager::reloadConstTranslation(RE::TESForm* form, RE::TESObjectREFR* ref)
 {
-	if (isPlayer(form))
+	// NPCs can inherit their name, then the entries belong to a different form than the one we need to change
+	const auto source = ref ? Utils::getSourceFormID(ref) : RE::getNPCNameSource(form->formID);
+	if (source == 0 || isPlayer(source))
 		return;
 
-	auto range = m_constTranslation.equal_range(form->formID);
-	auto realForm = form;
-
-	// NPCs need special treatment since we need to get to the fullname base.
-	// Note that we're updating NPC forms that may have been reconstructed, too.
-	if (ref && form->Is(RE::FormType::NPC))
+	const auto [begin, end] = m_constTranslation.equal_range(source);
+	for (auto it = begin; it != end; ++it)
 	{
-		realForm = ref->GetBaseObject(); // the form we need to change the fullname on
-		if (range.first == range.second)
-		{
-			if (auto base = form->As<RE::TESActorBase>())
-			{
-				if (auto baseTemplate = base->baseTemplateForm)
-				{
-					// the actual template record that contains the fullname and therefore is in the jsons
-					range = m_constTranslation.equal_range(baseTemplate->formID);
-				}
-			}
-		}
-	}
-
-	for (auto it = range.first; it != range.second; ++it)
-	{
-		setConstString(realForm, it->second, ref);
+		setConstString(form, it->second, ref);
 	}
 }
 
@@ -471,13 +458,13 @@ bool Manager::supportsConditions(const RE::TESObjectREFR* ref)
 
 void Manager::updateConditions(RE::TESObjectREFR* ref)
 {
-	if (const auto base = Utils::getBaseObject(ref))
+	if (const auto base = ref->GetBaseObject())
 	{
 		reloadConstTranslation(base, ref);
 	}
 }
 
-bool Manager::isPlayer(const RE::TESForm* const form) const
+bool Manager::isPlayer(const RE::FormID formID) const
 {
-	return (form->IsPlayer() || form->IsPlayerRef()) && !m_enablePlayerRef;
+	return (formID == 0x7 || formID == 0x14) && !m_enablePlayerRef;
 }
