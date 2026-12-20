@@ -21,9 +21,15 @@ void MessageListener(SKSE::MessagingInterface::Message* message)
 		Hook::InstallHooks();
 	}
 	break;
+	case SKSE::MessagingInterface::kPreLoadGame:
+	case SKSE::MessagingInterface::kPostLoadGame:
+	case SKSE::MessagingInterface::kNewGame:
+		Manager::GetSingleton()->resetReferences();
+		break;
 	case SKSE::MessagingInterface::kDataLoaded:
 	{
 		Manager::GetSingleton()->runConstTranslation();
+		Manager::GetSingleton()->installReferenceEvents();
 
 		REX::INFO("Data Loaded!");
 	}

@@ -263,28 +263,7 @@ namespace Hook
 
 			counter = 0.0f;
 
-			const auto tes = RE::TES::GetSingleton();
-			if (!tes)
-				return;
-
-			static std::vector<RE::NiPointer<RE::TESObjectREFR>> refs;
-			const auto callback = [](RE::TESObjectREFR* ref) -> RE::BSContainer::ForEachResult
-				{
-					if (Manager::supportsConditions(ref))
-					{
-						refs.emplace_back(ref);
-					}
-					return RE::BSContainer::ForEachResult::kContinue;
-				};
-
-			tes->ForEachReference(callback);
-
-			for (const auto& ref : refs)
-			{
-				mgr->updateConditions(ref.get());
-			}
-
-			refs.clear();
+			mgr->refreshReferences();
 		}
 		static inline REL::Relocation<decltype(thunk)> func;
 

@@ -16,6 +16,9 @@ public:
 	const char* getTranslation(const RE::FormID formID, const std::uint32_t index, const TranslationType type, RE::TESObjectREFR* ref, std::string_view originalText);
 	static bool supportsConditions(const RE::TESObjectREFR* ref);
 	void updateConditions(RE::TESObjectREFR* ref);
+	void installReferenceEvents();
+	void resetReferences();
+	void refreshReferences();
 
 private:
 	inline static constexpr const char* DSD_PATH = "Data/SKSE/Plugins/DynamicStringDistributor";
