@@ -53,14 +53,8 @@ namespace StrHelper
 
 	void setMessageBoxButtonStrings(RE::TESForm* form, const ConstData& entry) //MESG ITXT
 	{
-		const auto& index = entry.index;
+		const auto index = *entry.index;
 		const auto& newString = entry.replacerText;
-		if (!index.has_value())
-		{
-			REX::ERROR("Couldn't inject string \"{}\"! The index is missing!", newString);
-			return;
-		}
-
 		const auto message = form->As<RE::BGSMessage>();
 		if (!message)
 		{
@@ -71,7 +65,7 @@ namespace StrHelper
 		std::uint32_t pos = 0;
 		for (const auto& button : message->menuButtons)
 		{
-			if (button && pos == (*index))
+			if (button && pos == index)
 			{
 				fixedStringChange(button->text, newString.c_str(), false);
 			}
@@ -82,14 +76,8 @@ namespace StrHelper
 
 	void setPerkMessageBoxButtonStrings(RE::TESForm* form, const ConstData& entry)  //PERK EPF2
 	{
-		const auto& index = entry.index;
+		const auto index = *entry.index;
 		const auto& newString = entry.replacerText;
-		if (!index.has_value())
-		{
-			REX::ERROR("Couldn't inject string \"{}\"! The index is missing!", newString);
-			return;
-		}
-
 		const auto perk = form->As<RE::BGSPerk>();
 		if (!perk)
 		{
@@ -111,7 +99,7 @@ namespace StrHelper
 				continue;
 
 			const auto func = static_cast<RE::BGSEntryPointFunctionDataActivateChoice*>(data);
-			if (func && func->GetID() == (*index))
+			if (func && func->GetID() == index)
 			{
 				fixedStringChange(func->label, newString.c_str(), false);
 			}
@@ -144,14 +132,8 @@ namespace StrHelper
 
 	void setEntryPointStrings(RE::TESForm* form, const ConstData& entry) //PERK EPFD
 	{
-		const auto& index = entry.index;
+		const auto index = *entry.index;
 		const auto& newString = entry.replacerText;
-		if (!index.has_value())
-		{
-			REX::ERROR("Couldn't inject string \"{}\"! The index is missing!", newString);
-			return;
-		}
-
 		const auto perk = form->As<RE::BGSPerk>();
 		if (!perk)
 		{
@@ -179,7 +161,7 @@ namespace StrHelper
 			if (!data || data->GetType() != RE::BGSEntryPointFunctionData::ENTRY_POINT_FUNCTION_DATA::kText)
 				continue;
 
-			if (textFuncFound == (*index))
+			if (textFuncFound == index)
 			{
 				const auto func = static_cast<RE::BGSEntryPointFunctionDataText*>(data);
 				if (func)
@@ -194,14 +176,8 @@ namespace StrHelper
 
 	void setQuestObjectiveStrings(RE::TESForm* form, const ConstData& entry) //QUST NNAM
 	{
-		const auto& index = entry.index;
+		const auto index = *entry.index;
 		const auto& newString = entry.replacerText;
-		if (!index.has_value())
-		{
-			REX::ERROR("Couldn't inject string: \"{}\"! The index is missing!", newString);
-			return;
-		}
-
 		const auto quest = form->As<RE::TESQuest>();
 		if (!quest)
 		{
@@ -211,7 +187,7 @@ namespace StrHelper
 
 		for (const auto& objective : quest->objectives)
 		{
-			if (objective && objective->index == (*index))
+			if (objective && objective->index == index)
 			{
 				fixedStringChange(objective->displayText, newString.c_str(), false);
 			}
