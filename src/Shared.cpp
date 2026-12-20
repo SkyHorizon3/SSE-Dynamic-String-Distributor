@@ -177,14 +177,14 @@ std::tuple<const char*, bool> ConditionData::decideText(RE::TESObjectREFR* ref, 
 	return { nullptr, false };
 }
 
-ConstData::ConstData(const TranslationType type, const ParseData& entry, std::shared_ptr<RE::TESCondition> conditions) : translationType(type)
+ConstData::ConstData(const TranslationType type, ParseData&& entry, std::shared_ptr<RE::TESCondition> conditions) : translationType(type)
 {
 	switch (type)
 	{
 	case TranslationType::kGameSetting: // add to const translation (editorID is needed)
 	{
-		replacerText = entry.string;
-		editor_id = entry.editor_id;
+		replacerText = std::move(entry.string);
+		editor_id = std::move(entry.editor_id);
 	}
 	break;
 	case TranslationType::kFullName:
@@ -196,7 +196,7 @@ ConstData::ConstData(const TranslationType type, const ParseData& entry, std::sh
 	case TranslationType::kActivationText:
 	case TranslationType::kReference: // add to const translation (no index)
 	{
-		replacerText = entry.string;
+		replacerText = std::move(entry.string);
 	}
 	break;
 	case TranslationType::kButtonText1:
@@ -204,7 +204,7 @@ ConstData::ConstData(const TranslationType type, const ParseData& entry, std::sh
 	case TranslationType::kQuestObjective:
 	case TranslationType::kPerkVerb: // add to const translation (index)
 	{
-		replacerText = entry.string;
+		replacerText = std::move(entry.string);
 		index = entry.index;
 	}
 	break;
@@ -218,7 +218,7 @@ ConstData::ConstData(const TranslationType type, const ParseData& entry, std::sh
 	data.conditions = std::move(conditions);
 }
 
-RuntimeData::RuntimeData(const ParseData& entry, std::shared_ptr<RE::TESCondition> conditions) : replacerText(entry.string)
+RuntimeData::RuntimeData(ParseData&& entry, std::shared_ptr<RE::TESCondition> conditions) : replacerText(std::move(entry.string))
 {
 	data.conditions = std::move(conditions);
 }

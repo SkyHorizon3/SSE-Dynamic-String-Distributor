@@ -186,24 +186,24 @@ void Manager::processEntry(ParseData& entry, const std::string& file)
 	switch (type)
 	{
 	case TranslationType::kRuntime1:
-		m_runtimeMap1.try_emplace(formID, entry, conditions);
+		m_runtimeMap1.try_emplace(formID, std::move(entry), std::move(conditions));
 		break;
 	case TranslationType::kRuntime2:
 	case TranslationType::kRuntimeIndex:
 	case TranslationType::kRuntimeLegacy:
 		if (useOriginal)
 		{
-			m_legacyMap.try_emplace(*entry.original, entry, conditions);
+			m_legacyMap.try_emplace(*entry.original, std::move(entry), std::move(conditions));
 		}
 		else
 		{
-			m_runtimeMap2.try_emplace(Utils::packU32(entry.index.value_or(0), formID), entry, conditions);
+			m_runtimeMap2.try_emplace(Utils::packU32(entry.index.value_or(0), formID), std::move(entry), std::move(conditions));
 		}
 		break;
 	default:
 		if (!constTranslationContains(formID, type, entry.index))
 		{
-			m_constTranslation.emplace(formID, ConstData{ type, entry, conditions });
+			m_constTranslation.emplace(formID, ConstData{ type, std::move(entry), std::move(conditions) });
 		}
 		break;
 	}

@@ -50,7 +50,7 @@ struct ConditionData
 
 struct ConstData
 {
-	explicit ConstData(const TranslationType type, const ParseData& entry, std::shared_ptr<RE::TESCondition> conditions);
+	explicit ConstData(const TranslationType type, ParseData&& entry, std::shared_ptr<RE::TESCondition> conditions);
 	inline std::tuple<const char*, bool> decideText(RE::TESObjectREFR* ref, std::string_view origStr, std::string_view replaceStr)
 	{
 		return data.decideText(ref, origStr.data(), replaceStr.data());
@@ -65,7 +65,7 @@ struct ConstData
 
 struct RuntimeData
 {
-	explicit RuntimeData(const ParseData& entry, std::shared_ptr<RE::TESCondition> conditions);
+	explicit RuntimeData(ParseData&& entry, std::shared_ptr<RE::TESCondition> conditions);
 	inline std::tuple<const char*, bool> decideText(RE::TESObjectREFR* ref, std::string_view origStr, std::string_view replaceStr)
 	{
 		return data.decideText(ref, origStr.data(), replaceStr.data());
