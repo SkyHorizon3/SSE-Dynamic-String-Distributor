@@ -1,4 +1,5 @@
 #include "Hooks.h"
+#include <chrono>
 #include "Manager.h"
 
 namespace Hook
@@ -258,33 +259,42 @@ namespace Hook
 			static float counter = 0.0f;
 			counter += delta;
 
-			if (counter < interval)
+			static std::vector<RE::ObjectRefHandle> refs;
+			static std::size_t next{};
+			if (refs.empty() && counter < interval)
 				return;
 
-			counter = 0.0f;
-
-			const auto tes = RE::TES::GetSingleton();
-			if (!tes)
-				return;
-
-			static std::vector<RE::NiPointer<RE::TESObjectREFR>> refs;
-			const auto callback = [](RE::TESObjectREFR* ref) -> RE::BSContainer::ForEachResult
-				{
-					if (Manager::supportsConditions(ref))
-					{
-						refs.emplace_back(ref);
-					}
-					return RE::BSContainer::ForEachResult::kContinue;
-				};
-
-			tes->ForEachReference(callback);
-
-			for (const auto& ref : refs)
+			using Clock = std::chrono::steady_clock;
+			const auto deadline = Clock::now() + std::chrono::microseconds{ 750 };
+			if (refs.empty())
 			{
-				mgr->updateConditions(ref.get());
+				const auto tes = RE::TES::GetSingleton();
+				if (!tes)
+					return;
+
+				counter = 0.0f;
+				next = 0;
+				// Enumeration is synchronous. Keep only weak handles across frames.
+				tes->ForEachReference([](RE::TESObjectREFR* ref) {
+					if (Manager::supportsConditions(ref))
+						refs.emplace_back(ref->GetHandle());
+					return RE::BSContainer::ForEachResult::kContinue;
+				});
 			}
 
-			refs.clear();
+			unsigned remaining = 32;
+			while (next < refs.size() && remaining && Clock::now() < deadline)
+			{
+				--remaining;
+				const auto ref = refs[next++].get();
+				if (!Manager::supportsConditions(ref.get()))
+					continue;
+				const auto cell = ref->GetParentCell();
+				if (!cell || cell->IsAttached())
+					mgr->updateConditions(ref.get());
+			}
+			if (next == refs.size())
+				refs.clear();
 		}
 		static inline REL::Relocation<decltype(thunk)> func;
 
