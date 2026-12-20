@@ -39,5 +39,5 @@ private:
 	bool m_debugLog{ false };
 	bool m_debugInfo{ false };
 	bool m_enablePlayerRef{ false };
-	float m_updateInterval{ 5.0f };  // normally around 5 seconds, changes with time scale
+	float m_updateInterval{ 0.5f };
 };
