@@ -1,6 +1,7 @@
 #include "Manager.h"
 #include "RefreshEvents.h"
 #include "Utils.h"
+#include "RE/G/GridCellArray.h"
 
 namespace
 {
@@ -26,11 +27,44 @@ namespace
 		}
 	};
 
+	// Resolve the current grid slot each frame. Never retain cell pointers.
+	struct CellSweep
+	{
+		static constexpr float interval = 5.0f;
+		float elapsed{};
+		std::uint32_t nextSlot{};
+		bool scanning{};
+
+		RE::TESObjectCELL* next(RE::TES* tes, RE::TESObjectCELL* cell)
+		{
+			if (!scanning)
+			{
+				elapsed = 0.0f;
+				nextSlot = 0;
+				scanning = !cell->IsInteriorCell();
+				return cell;
+			}
+
+			const auto grid = tes->gridCells;
+			const auto width = grid && grid->cells ? grid->length : 0u;
+			while (nextSlot < width * width)
+			{
+				const auto slot = nextSlot++;
+				auto other = grid->GetCell(slot / width, slot % width);
+				if (other && other != cell && other->IsAttached())
+					return other;
+			}
+
+			scanning = false;
+			const auto world = tes->GetRuntimeData2().worldSpace;
+			return world ? world->GetSkyCell() : nullptr;
+		}
+	};
 }
 
 void Manager::installReferenceEvents()
 {
-	if (m_updateInterval <= 0.0f)
+	if (m_updateInterval <= 0.0f || m_conditionalSources.empty())
 		return;
 
 	static LoadedSink sink;
@@ -45,8 +79,16 @@ void Manager::resetReferences()
 	reset = true;
 }
 
-void Manager::refreshReferences()
+void Manager::refreshReferences(bool due, float delta)
 {
+	if (m_conditionalSources.empty())
+		return;
+
+	static CellSweep sweep;
+	sweep.elapsed += delta;
+	if (!due && !sweep.scanning && sweep.elapsed < CellSweep::interval && !reset && !events.waiting())
+		return;
+
 	static RE::FormID lastCell{};
 	static bool wasInterior{};
 	auto player = RE::PlayerCharacter::GetSingleton();
@@ -69,8 +111,13 @@ void Manager::refreshReferences()
 
 	std::vector<RE::FormID> seed;
 	const auto collect = [&](RE::TESObjectREFR* ref) {
-		if (supportsConditions(ref))
-			seed.push_back(ref->formID);
+		if (supportsConditions(ref) && !tracked.contains(ref->formID))
+		{
+			const auto base = ref->GetBaseObject();
+			// Resolve inherited NPC names outside the cell lock.
+			if (base->Is(RE::FormType::NPC) ? m_hasConditionalNPCs : m_conditionalSources.contains(base->formID))
+				seed.push_back(ref->formID);
+		}
 		return RE::BSContainer::ForEachResult::kContinue;
 	};
 
@@ -79,19 +126,30 @@ void Manager::refreshReferences()
 	{
 		tracked.clear();
 		tes->ForEachReference(collect);
+		sweep = {};
 	}
 	else if (cell->formID != lastCell)
 	{
 		// Teleports can reuse references without object-load events.
 		if (cell->IsInteriorCell())
+		{
 			tracked.clear();
+			sweep = {};
+		}
 		cell->ForEachReference(collect);
+	}
+	else if (sweep.scanning || sweep.elapsed >= CellSweep::interval)
+	{
+		// Spawns in an attached cell can miss both events. Check one cell per frame.
+		const auto candidate = sweep.next(tes, cell);
+		if (candidate && candidate->IsAttached())
+			candidate->ForEachReference(collect);
 	}
 	lastCell = cell->formID;
 	wasInterior = cell->IsInteriorCell();
 
 	const auto index = [&](RE::FormID id) {
-		if (const auto ref = resolve(id); ref && m_constTranslation.contains(Utils::getSourceFormID(ref)))
+		if (const auto ref = resolve(id); ref && m_conditionalSources.contains(Utils::getSourceFormID(ref)))
 			tracked.track(id, ref->GetBaseObject()->formID);
 	};
 	for (const auto id : seed)
@@ -104,6 +162,9 @@ void Manager::refreshReferences()
 		if (change.loaded)
 			index(change.id);
 	}
+
+	if (!due)
+		return;
 
 	RE::FormID cursor{}, id{};
 	while (tracked.next(cursor, id))

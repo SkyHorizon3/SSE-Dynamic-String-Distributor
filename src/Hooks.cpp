@@ -258,12 +258,11 @@ namespace Hook
 			static float counter = 0.0f;
 			counter += delta;
 
-			if (counter < interval)
-				return;
+			const bool due = counter >= interval;
+			if (due)
+				counter = 0.0f;
 
-			counter = 0.0f;
-
-			mgr->refreshReferences();
+			mgr->refreshReferences(due, delta);
 		}
 		static inline REL::Relocation<decltype(thunk)> func;
 

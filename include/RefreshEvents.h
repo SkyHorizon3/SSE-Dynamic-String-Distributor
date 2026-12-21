@@ -114,6 +114,7 @@ namespace Refresh
 			positions.emplace(id, Position{ target, refs.insert(refs.end(), id) });
 		}
 		void clear() { positions.clear(); targets.clear(); }
+		bool contains(ID id) const { return positions.contains(id); }
 		auto size() const { return targets.size(); }
 		bool next(ID& cursor, ID& ref) const
 		{
