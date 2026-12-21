@@ -63,43 +63,36 @@ namespace Hook
 		}
 	};
 
-	struct GetResponseListHook //INFO NAM1
+	struct DialogueResponseHook //INFO NAM1
 	{
-		static RE::TESTopicInfo::TESResponseList* thunk(RE::TESTopicInfo* topicInfo, RE::TESTopicInfo::TESResponseList* list)
+		// Runs for every response that is spoken, inside and outside of the dialogue menu
+		static RE::DialogueResponse* thunk(RE::DialogueResponse* dialogueResponse, RE::TESTopic* topic, RE::TESTopicInfo* topicInfo, RE::TESObjectREFR* speaker, RE::TESTopicInfo::TESResponse* response)
 		{
-			auto result = func(topicInfo, list);
-			if (!topicInfo || !result)
-				return result;
-
-			auto responseTopicInfo = topicInfo;
-			while (responseTopicInfo->dataInfo)
+			if (topicInfo && response)
 			{
-				responseTopicInfo = responseTopicInfo->dataInfo;
-			}
+				auto responseTopicInfo = topicInfo;
+				while (responseTopicInfo->dataInfo)
+				{
+					responseTopicInfo = responseTopicInfo->dataInfo;
+				}
 
-			auto topicMgr = RE::MenuTopicManager::GetSingleton();
-			auto speaker = topicMgr ? topicMgr->speaker.get().get() : nullptr;
-
-			const auto manager = Manager::GetSingleton();
-			for (auto response = result->head; response; response = response->next)
-			{
 				REX::DEBUG("Original string: {} - TopicInfoFormID: {:08X} - LinkedResponseFormID: {:08X} - ResponseNumber: {}", response->responseText.c_str(), topicInfo->formID, responseTopicInfo->formID, response->responseNumber);
 
-				const auto translation = manager->getTranslation(responseTopicInfo->formID, response->responseNumber, TranslationType::kRuntimeIndex, speaker, response->responseText);
+				const auto translation = Manager::GetSingleton()->getTranslation(responseTopicInfo->formID, response->responseNumber, TranslationType::kRuntimeIndex, speaker, response->responseText);
 				if (translation)
 				{
 					RE::setBSFixedString(response->responseText, translation);
 				}
 			}
 
-			return result;
+			return func(dialogueResponse, topic, topicInfo, speaker, response);
 		}
 		static inline REL::Relocation<decltype(thunk)> func;
 
 		static void Install()
 		{
-			REL::Relocation<std::uintptr_t> target{ RELOCATION_ID(25083, 25626) };
-			stl::hook_function_prologue<GetResponseListHook, 6>(target.address());
+			REL::Relocation<std::uintptr_t> target{ RELOCATION_ID(34429, 35249) };
+			stl::hook_function_prologue<DialogueResponseHook, 7>(target.address());
 		}
 	};
 
@@ -334,7 +327,7 @@ namespace Hook
 		NPCCopyFromTemplateForms::Install();
 		GetDescription::Install();
 		GetLogEntryHook::Install();
-		GetResponseListHook::Install();
+		DialogueResponseHook::Install();
 		TopicFullNameHook::Install();
 		DialogueMenuTextHook::Install();
 		InitObjectPropertiesHook::Install();
