@@ -259,6 +259,8 @@ void Manager::parseTranslationFiles()
 	timer.Start();
 
 	m_constTranslation.clear();
+	m_conditionalSources.clear();
+	m_hasConditionalNPCs = false;
 	m_runtimeMap1.clear();
 	m_runtimeMap2.clear();
 	m_legacyMap.clear();
@@ -413,6 +415,14 @@ void Manager::runConstTranslation()
 				REX::ERROR("Couldn't find formID {:08X}!", runtimeFormID);
 				continue;
 			}
+			if (entry.conditions && !isPlayer(runtimeFormID) &&
+				form->Is(RE::FormType::Activator, RE::FormType::Flora, RE::FormType::NPC))
+			{
+				m_conditionalSources.insert(runtimeFormID);
+				if (form->Is(RE::FormType::NPC))
+					m_hasConditionalNPCs = true;
+			}
+
 			// skip NPCs that inherit their name, they already got the entries of the source
 			if (isPlayer(runtimeFormID) || RE::getNPCNameSource(runtimeFormID) != runtimeFormID)
 				continue;

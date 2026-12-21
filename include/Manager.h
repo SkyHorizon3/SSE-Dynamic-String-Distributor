@@ -1,5 +1,6 @@
 #pragma once
 #include "Shared.h"
+#include <unordered_set>
 
 class Manager :
 	public REX::Singleton<Manager>
@@ -17,6 +18,9 @@ public:
 	void translateScriptProperties(const RE::BSScript::Object& script, ScriptValues& values) const;
 	static bool supportsConditions(const RE::TESObjectREFR* ref);
 	void updateConditions(RE::TESObjectREFR* ref);
+	void installReferenceEvents();
+	void resetReferences();
+	void refreshReferences(bool due, float delta);
 
 private:
 	inline static constexpr const char* DSD_PATH = "Data/SKSE/Plugins/DynamicStringDistributor";
@@ -36,6 +40,9 @@ private:
 	FlatMap<std::uint64_t, TranslationData> m_runtimeMap2;
 	StringMap<TranslationData> m_legacyMap;
 	FlatMap<RE::FormID, std::vector<ScriptData>> m_scriptMap; // sorted by priority
+
+	std::unordered_set<RE::FormID> m_conditionalSources;
+	bool m_hasConditionalNPCs{};
 
 	// INI
 	bool m_debugLog{ false };
