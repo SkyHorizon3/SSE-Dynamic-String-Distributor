@@ -20,5 +20,7 @@ namespace RE
 
 	RE::FormID getNPCNameBase(RE::TESObjectREFR* ref);
 
+	RE::FormID getScriptBaseFormID(RE::VMHandle handle);
+
 	RE::OBJECT_TYPE stringToObjectType(std::string_view str);
 }

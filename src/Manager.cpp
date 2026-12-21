@@ -1,5 +1,4 @@
 #include "Manager.h"
-#include "VMADRuntime.h"
 #include "Utils.h"
 #include "StrHelper.h"
 #include "ConditionParser.h"
@@ -143,14 +142,6 @@ void Manager::processEntry(ParseData& entry, const std::string& file)
 	if (rawFormID == 0 || !plugin)
 		return;
 
-	if (entry.type == "VMAD")
-	{
-		if (rawFormID > (plugin->IsLight() ? 0xFFFu : 0xFFFFFFu) ||
-			!VMADRuntime::queue(Utils::getRuntimeFormID(plugin, rawFormID), entry))
-			REX::DEBUG("Skipped VMAD entry {} in {}", entry.form_id, file);
-		return;
-	}
-
 	const auto type = getTranslationType(entry.type);
 	if (type == TranslationType::kUnknown)
 	{
@@ -170,8 +161,15 @@ void Manager::processEntry(ParseData& entry, const std::string& file)
 		return;
 	}
 
+	const bool hasConditions = entry.conditions && !entry.conditions->empty();
+	if (type == TranslationType::kScriptProperty && (!entry.vmad || !entry.original || entry.string.empty() || hasConditions)) // only set once, so no conditions
+	{
+		REX::ERROR("Skipping entry {} {} in file {}, it needs vmad, original and string and can't have conditions", entry.type, entry.form_id, file);
+		return;
+	}
+
 	std::shared_ptr<RE::TESCondition> conditions; // stays nullptr if the entry has no conditions
-	if (entry.conditions && !entry.conditions->empty() && !ConditionParser::BuildCondition(conditions, *entry.conditions))
+	if (hasConditions && !ConditionParser::BuildCondition(conditions, *entry.conditions))
 	{
 		REX::ERROR("Skipping entry {} {} with invalid conditions in file {}", entry.type, entry.form_id, file);
 		return;
@@ -199,6 +197,9 @@ void Manager::processEntry(ParseData& entry, const std::string& file)
 		{
 			m_runtimeMap2.try_emplace(Utils::packU32(entry.index.value_or(0), formID), std::move(entry), std::move(conditions));
 		}
+		break;
+	case TranslationType::kScriptProperty:
+		m_scriptMap[formID].emplace_back(std::move(*entry.vmad), std::move(*entry.original), std::move(entry.string));
 		break;
 	default:
 		if (!constTranslationContains(formID, type, entry.index))
@@ -257,11 +258,11 @@ void Manager::parseTranslationFiles()
 	REX::FTimer timer;
 	timer.Start();
 
-	VMADRuntime::pending.clear();
 	m_constTranslation.clear();
 	m_runtimeMap1.clear();
 	m_runtimeMap2.clear();
 	m_legacyMap.clear();
+	m_scriptMap.clear();
 
 	enumerateLoadOrder();
 
@@ -289,7 +290,6 @@ void Manager::parseTranslationFiles()
 		}
 	}
 
-	VMADRuntime::publish();
 	m_loadOrder.clear();
 
 	timer.Stop();
@@ -437,6 +437,36 @@ void Manager::reloadConstTranslation(RE::TESForm* form, RE::TESObjectREFR* ref)
 	{
 		setConstString(form, it->second, ref);
 	}
+}
+
+void Manager::translateScriptProperties(const RE::BSScript::Object& script, ScriptValues& values) const
+{
+	if (m_scriptMap.empty() || values.empty())
+		return;
+
+	const auto translate = [&](const RE::FormID formID)
+		{
+			const auto it = m_scriptMap.find(formID);
+			if (it == m_scriptMap.end())
+				return;
+
+			for (const auto& entry : it->second)
+			{
+				if (!REX::STR::IEQUALS(entry.target.script, script.GetTypeInfo()->GetName()))
+					continue;
+
+				const auto value = values.find(RE::BSFixedString(entry.target.property.c_str())); // case insensitive
+				if (value == values.end() || !value->second.IsString() || !REX::STR::IEQUALS(value->second.GetString(), entry.originalText))
+					continue;
+
+				REX::DEBUG("Changing script property {}.{} of {:08X} from \"{}\" to \"{}\"", entry.target.script, entry.target.property, formID, value->second.GetString(), entry.replacerText);
+				value->second.SetString(entry.replacerText);
+			}
+		};
+
+	const auto handle = script.GetHandle();
+	translate(static_cast<RE::FormID>(handle)); // the lower half is always the formID
+	translate(RE::getScriptBaseFormID(handle));
 }
 
 bool Manager::supportsConditions(const RE::TESObjectREFR* ref)

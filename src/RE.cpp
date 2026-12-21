@@ -65,6 +65,13 @@ namespace RE
 		return actor ? getNPCNameSource(actor->formID) : 0;
 	}
 
+	RE::FormID getScriptBaseFormID(RE::VMHandle handle)
+	{
+		const auto vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+		const auto policy = vm ? vm->GetObjectHandlePolicy() : nullptr;
+		return policy ? static_cast<RE::FormID>(policy->GetParentHandle(handle)) : 0;
+	}
+
 	RE::OBJECT_TYPE stringToObjectType(std::string_view str)
 	{
 		switch (REX::STR::CONST_HASH(str))

@@ -14,6 +14,7 @@ public:
 	void reloadConstTranslation(RE::TESForm* form, RE::TESObjectREFR* ref);
 
 	const char* getTranslation(const RE::FormID formID, const std::uint32_t index, const TranslationType type, RE::TESObjectREFR* ref, std::string_view originalText);
+	void translateScriptProperties(const RE::BSScript::Object& script, ScriptValues& values) const;
 	static bool supportsConditions(const RE::TESObjectREFR* ref);
 	void updateConditions(RE::TESObjectREFR* ref);
 
@@ -34,6 +35,7 @@ private:
 	FlatMap<RE::FormID, TranslationData> m_runtimeMap1;
 	FlatMap<std::uint64_t, TranslationData> m_runtimeMap2;
 	StringMap<TranslationData> m_legacyMap;
+	FlatMap<RE::FormID, std::vector<ScriptData>> m_scriptMap; // sorted by priority
 
 	// INI
 	bool m_debugLog{ false };

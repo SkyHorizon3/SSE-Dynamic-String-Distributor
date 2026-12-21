@@ -20,12 +20,19 @@ enum class TranslationType :
 	kRuntime2, // BOOK CNAM
 	kRuntimeIndex, // INFO NAM1
 	kRuntimeLegacy, // QUST CNAM
+	kScriptProperty, // VMAD
 
 	kUnknown
 };
 
 TranslationType getTranslationType(std::string_view formType);
 bool isIndexRequired(TranslationType type);
+
+struct ScriptProperty
+{
+	std::string script;
+	std::string property;
+};
 
 struct ParseData
 {
@@ -36,7 +43,7 @@ struct ParseData
 	std::optional<std::uint32_t> index;
 	std::optional<std::string> editor_id;
 	std::optional<std::vector<std::string>> conditions;
-	glz::raw_json_view vmad{};
+	std::optional<ScriptProperty> vmad;
 };
 
 struct TranslationData
@@ -57,3 +64,12 @@ struct ConstData : TranslationData
 	std::optional<std::uint32_t> index;
 	std::optional<std::string> editor_id; // only set for GMST DATA
 };
+
+struct ScriptData
+{
+	ScriptProperty target;
+	std::string originalText;
+	std::string replacerText;
+};
+
+using ScriptValues = RE::BSTScrapHashMap<RE::BSFixedString, RE::BSScript::Variable>;

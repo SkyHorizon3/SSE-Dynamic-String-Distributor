@@ -123,6 +123,10 @@ TranslationType getTranslationType(std::string_view formType)
 	{
 		return TranslationType::kRuntimeIndex;
 	}
+	case "VMAD"_h:
+	{
+		return TranslationType::kScriptProperty;
+	}
 	default:
 	{
 		return TranslationType::kUnknown;

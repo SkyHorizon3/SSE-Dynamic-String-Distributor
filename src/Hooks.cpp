@@ -152,6 +152,26 @@ namespace Hook
 		}
 	};
 
+	struct InitObjectPropertiesHook //VMAD
+	{
+		// Runs once when a script is created, values contains the properties set in the plugin
+		static bool thunk(RE::BSScript::IVMObjectBindInterface* vm, RE::BSTSmartPointer<RE::BSScript::Object>& script, ScriptValues& values, std::uint32_t numExtraDecrements)
+		{
+			if (script)
+			{
+				Manager::GetSingleton()->translateScriptProperties(*script, values);
+			}
+			return func(vm, script, values, numExtraDecrements);
+		}
+		static inline REL::Relocation<decltype(thunk)> func;
+
+		static void Install()
+		{
+			REL::Relocation<std::uintptr_t> vtbl{ RE::BSScript::Internal::VirtualMachine::VTABLE[1] }; // IVMObjectBindInterface
+			func = vtbl.write_vfunc(0xA, thunk);
+		}
+	};
+
 	struct DataHandlerInitAllForms
 	{
 		// This can run multiple times, rebuild our stuff here too (since there can be new plugin files)
@@ -317,6 +337,7 @@ namespace Hook
 		GetResponseListHook::Install();
 		TopicFullNameHook::Install();
 		DialogueMenuTextHook::Install();
+		InitObjectPropertiesHook::Install();
 		ReconstructForms::Install();
 		MainUpdate::Install();
 
