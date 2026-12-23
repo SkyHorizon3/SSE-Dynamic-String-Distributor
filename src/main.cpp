@@ -64,7 +64,7 @@ SKSE_PLUGIN_LOAD(const SKSE::LoadInterface* skse)
 					   .logLevel = manager->isDebugLogEnabled() ? REX::ELogLevel::Debug : REX::ELogLevel::Info,
 					   .logName = Plugin::NAME.data(),
 					   .trampoline = true,
-					   .trampolineSize = 192,
+					   .trampolineSize = 159,
 		});
 
 	REX::INFO("Game version: {}", skse->RuntimeVersion());

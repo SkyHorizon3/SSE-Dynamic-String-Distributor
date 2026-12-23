@@ -33,7 +33,8 @@
     "form_id": "0x0A2C46|Skyrim.esm",
     "editor_id": "MineOreIron01",
     "type": "ACTI RNAM",
-    "string": "Replaced ACTI RNAM MineOreIron01"
+    "string": "Replaced ACTI RNAM MineOreIron01",
+    "conditions": ["PlayerRef IsOverEncumbered == 1"]
   },
   {
     "form_id": "000AA8CE|Skyrim.esm",
@@ -178,23 +179,33 @@
      "string": "Replaced NPC_ FULL Nazeem"
   },
   {
+     "form_id": "000EA0A2|Skyrim.esm",
+     "type": "NPC_ FULL",
+     "string": "Replaced NPC_ FULL Whiterun Guard 1"
+  },
+  {
+     "form_id": "000D3154|Skyrim.esm",
+     "type": "NPC_ FULL",
+     "string": "Replaced NPC_ FULL Whiterun Guard 2"
+  },
+  {
      "form_id": "0607F430|Alternate Start - Live Another Life.esp",
      "editor_id": "ARTHLALBanditQuestBranchTopic",
      "type": "DIAL FULL",
      "string": "Replaced DIAL FULL ARTHLALBanditQuestBranchTopic"
   },
   {
-     "form_id": "0600C747|Alternate Start - Live Another Life.esp",
-     "editor_id": "",
-     "type": "INFO RNAM",
-     "string": "Replaced INFO RNAM 0600C747"
-  },
-  {
      "form_id": "000242AF|Skyrim.esm",
      "editor_id": "DA16",
 	 "index": 200, 
      "type": "QUST CNAM",
-	 "original": "I've made my decision, and allowed Erandur to live. The Skull of Corruption has been destroyed and Erandur has offered his services as a companion if I should ever need his assistance.",
+     "string": "Replaced QUST CNAM 0 with original string"
+  },
+  {
+     "form_id": "08000DAF|Alternate Start - Live Another Life.esp",
+     "editor_id": "ARTHLALChargenQuest",
+     "index": 35, 
+     "type": "QUST CNAM",
      "string": "Replaced QUST CNAM 0 with original string"
   },
   {
@@ -205,10 +216,10 @@
      "string": "Replaced INFO NAM1 06053608 ARTHLALStartQuestShipSharedLine"
   },
   {
-     "form_id": "000A9B33|Skyrim.esm",
+     "form_id": "000A9B32|Skyrim.esm",
 	 "index": 1,
      "type": "INFO NAM1",
-     "string": "Replaced text INFO NAM1 000A9B33|Skyrim.esm",
-	 "conditions": ["PlayerRef IsOverEncumbered NONE NONE == 1"]
+     "string": "Replaced text INFO NAM1 000A9B32|Skyrim.esm",
+	 "conditions": ["PlayerRef IsOverEncumbered == 1"]
   }
 ]

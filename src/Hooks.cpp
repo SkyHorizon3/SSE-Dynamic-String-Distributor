@@ -76,8 +76,6 @@ namespace Hook
 					responseTopicInfo = responseTopicInfo->dataInfo;
 				}
 
-				REX::DEBUG("Original string: {} - TopicInfoFormID: {:08X} - LinkedResponseFormID: {:08X} - ResponseNumber: {}", response->responseText.c_str(), topicInfo->formID, responseTopicInfo->formID, response->responseNumber);
-
 				const auto translation = Manager::GetSingleton()->getTranslation(responseTopicInfo->formID, response->responseNumber, TranslationType::kRuntimeIndex, speaker, response->responseText);
 				if (translation)
 				{
