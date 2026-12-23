@@ -52,8 +52,9 @@ Each entry in the JSON array is an object with the following supported propertie
 | `string` | String | The new text to be loaded or injected into the game. Required.
 | `editor_id` | String (Optional) | The EditorID of the record.
 | `index` | Integer (Optional) | Specifies the exact index for records containing multiple strings.
-| `original` | String (Optional) | Specifies the original string to be replaced. Deprecated since version 1.4.0!
+| `original` | String (Optional) | Specifies the original string to be replaced. Required for `VMAD`, otherwise deprecated since version 1.4.0!
 | `conditions` | String array (Optional) | Only replace the text when certain conditions are met. Since version 1.5.0!
+| `vmad` | Object (Optional) | The script and property to be modified. Only used and required for `VMAD`. Since version 1.6.0!
 |===
 
 The JSON file and especially its string values have to follow the JSON link:https://datatracker.ietf.org/doc/html/rfc8259[RFC 8259] standard. Use link:https://jsonviewertool.com/json-escape[JSON Escape] to escape string content; its output omits surrounding double quotes, so keep the quotes required around the JSON string value.
@@ -165,9 +166,34 @@ You can use these in the `type` field of your JSON configuration:
 ]
 ----
 
+=== Script properties
+* `VMAD`: Text of a Papyrus script property (type `String`). Since version 1.6.0!
+
+[source,json]
+----
+[
+    {
+        "form_id": "00028140|Skyrim.esm",
+        "type": "VMAD",
+        "vmad": {
+            "script": "commentaryObjectSCRIPT",
+            "property": "dispMsg"
+        },
+        "original": "An actor without a linked ref simply sandboxes in a 512 area.",
+        "string": "New message"
+    }
+]
+----
+* `form_id` is the record that contains the script in xEdit. For quest aliases this is the quest, for magic effects the `MGEF` record
+* `original` has to be the complete text from the plugin
+* Only replace texts that are shown to the player. Scripts also use strings internally (e.g. animation events or file names), replacing those breaks them
+* Scripts that are already part of a save keep their old text, so test with a new game
+* String arrays, default values and texts inside of the script code can't be replaced
+* Conditions are not supported
+
 == Conditions
 * These are the same link:https://ck.uesp.net/wiki/Condition_Functions[Condition Functions] that are used in the CK
-* Form types that currently support conditions: `ACTI FULL`,`ACTI RNAM`,`FLOR FULL`,`FLOR RNAM`,`NPC FULL`,`NPC SHRT`,`INFO NAM1`,`INFO RNAM`,`DIAL FULL`
+* Form types that currently support conditions: `ACTI FULL`,`ACTI RNAM`,`FLOR FULL`,`FLOR RNAM`,`NPC_ FULL`,`NPC_ SHRT`,`INFO NAM1`,`INFO RNAM`,`DIAL FULL`
 
 [source,json]
 ----
@@ -187,7 +213,7 @@ You can use these in the `type` field of your JSON configuration:
     }
 ]
 ----
-* Note: Self is always the reference containing this form. For example for INFO NAM1 it is the speaker.
+* Note: Self is the reference containing this form. For `INFO NAM1` it is the speaker, for `INFO RNAM` and `DIAL FULL` it is the player.
 
 For more examples visit link:https://github.com/SkyHorizon3/SSE-Dynamic-String-Distributor/blob/main/tests/generalTestAll.json[this file on GitHub].
 
@@ -213,7 +239,7 @@ bEnablePlayerRef = false
 fUpdateInterval = 5.0
 
 [Debug]
-; Adds more logging during file parsing and logs subtitles (INFO NAM1)
+; Adds more logging, for example during file parsing and when names or script properties are replaced
 bEnableDebugLog = false
 ; Adds the FormID and plugin as a prefix to all replacement strings in the game.
 ; This is useful, for example, if you want to check whether a string has been modified by DSD.
