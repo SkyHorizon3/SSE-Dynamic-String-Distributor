@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 4.2)
-project(DynamicStringDistributor VERSION 1.5.2 LANGUAGES CXX)
+project(DynamicStringDistributor VERSION 1.6.0 LANGUAGES CXX)
 
 # Set your project version and specify C++ standard
 set(CMAKE_CXX_STANDARD 23)
