@@ -7,6 +7,7 @@ class Manager :
 public:
 	void LoadINI();
 	bool isDebugLogEnabled() const noexcept { return m_debugLog; }
+	bool hasConditionalTranslations() const noexcept { return m_hasConditionalTranslations; }
 	float getTimeInterval() const noexcept { return m_updateInterval; }
 
 	void parseTranslationFiles();
@@ -38,6 +39,7 @@ private:
 	FlatMap<RE::FormID, std::vector<ScriptData>> m_scriptMap; // sorted by priority
 
 	// INI
+	bool m_hasConditionalTranslations{};
 	bool m_debugLog{ false };
 	bool m_debugInfo{ false };
 	bool m_enablePlayerRef{ false };
